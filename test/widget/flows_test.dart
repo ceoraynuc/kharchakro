@@ -12,7 +12,6 @@ import 'package:kharchakro/features/settings/settings_screen.dart';
 import 'package:kharchakro/services/feedback.dart';
 import 'package:kharchakro/services/notification_service.dart';
 import 'package:kharchakro/services/settings.dart';
-import 'package:flutter/rendering.dart' show SemanticsHandle;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

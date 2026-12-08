@@ -199,7 +199,7 @@ class _BalanceCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(right: -6, top: -8, child: Icon(Icons.currency_exchange_rounded, size: 34, color: Colors.black.withValues(alpha: 0.55))),
+          Positioned(right: -6, top: -8, child: Icon(Icons.contactless_outlined, size: 30, color: Colors.black.withValues(alpha: 0.5))),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

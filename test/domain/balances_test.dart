@@ -34,7 +34,7 @@ void main() {
       final b = personBalances(entries);
       expect(b['ali']!['PKR'], 300000); // owes me 3,000
       expect(b['sara']!['PKR'], -200000); // I owe 2,000
-      expect(b.containsKey(null), isFalse);
+      expect(b.keys, unorderedEquals(['ali', 'sara']));
     });
 
     test('currencies are kept apart', () {

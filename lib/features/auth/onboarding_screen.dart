@@ -118,7 +118,7 @@ class _Illustration extends StatelessWidget {
           width: 270,
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(28), border: Border.all(color: const Color(0xFF26262A))),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Spent this month', style: TextStyle(color: Color(0xFF8E8E93))),
             const SizedBox(height: 6),
             FittedBox(

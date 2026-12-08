@@ -8,13 +8,18 @@ class KkLogo extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _LogoPainter()));
+  Widget build(BuildContext context) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: SizedBox(width: size, height: size, child: CustomPaint(painter: _LogoPainter())),
+      );
 }
 
 class _LogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width;
+    final s = size.shortestSide;
     final c = Offset(s / 2, s / 2);
     canvas.drawCircle(c, s / 2, Paint()..color = Colors.white);
     canvas.drawCircle(c, s * 0.42, Paint()..color = const Color(0xFF111111)..style = PaintingStyle.stroke..strokeWidth = s * 0.025);
