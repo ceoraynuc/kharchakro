@@ -30,6 +30,8 @@ class _PressableState extends ConsumerState<Pressable> {
       button: true,
       label: widget.semanticLabel,
       enabled: enabled,
+      // With an explicit label, don't also read out the child's text.
+      excludeSemantics: widget.semanticLabel != null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: enabled ? (_) => setState(() => _down = true) : null,

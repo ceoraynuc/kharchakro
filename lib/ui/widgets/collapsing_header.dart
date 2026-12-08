@@ -18,12 +18,16 @@ class CollapsingHeader extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     final t = (shrinkOffset / (max - min)).clamp(0.0, 1.0);
-    return Container(
-      decoration: BoxDecoration(
-        color: context.pal.header,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
+    // The child must fill the extent, otherwise the sliver geometry is invalid.
+    return SizedBox.expand(
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: context.pal.header,
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
+        ),
+        child: builder(context, t),
       ),
-      child: builder(context, t),
     );
   }
 

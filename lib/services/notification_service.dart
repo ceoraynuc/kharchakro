@@ -23,8 +23,11 @@ class NotificationService {
   /// Last plan sent to the OS (also shown on the in-app preview screen).
   List<PlannedNotification> lastPlan = const [];
 
+  /// Tests set this to keep the OS plugin out of the way.
+  static bool forceUnsupported = false;
+
   static bool get supported =>
-      !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
+      !forceUnsupported && !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
   static const _channel = AndroidNotificationDetails(
     'reminders',

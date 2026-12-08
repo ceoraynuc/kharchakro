@@ -121,8 +121,12 @@ class _Illustration extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Spent this month', style: TextStyle(color: Color(0xFF8E8E93))),
             const SizedBox(height: 6),
-            RollingNumber('Rs ${v.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')}',
-                style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: RollingNumber('Rs ${v.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')}',
+                  style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
+            ),
             const SizedBox(height: 16),
             for (final (icon, label, amt) in [(Icons.coffee_rounded, 'Chai', '120'), (Icons.local_gas_station_rounded, 'Fuel', '4,200'), (Icons.restaurant_rounded, 'Food', '1,450')])
               Padding(

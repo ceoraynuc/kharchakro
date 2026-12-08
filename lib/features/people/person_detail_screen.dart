@@ -110,9 +110,15 @@ class PersonDetailScreen extends ConsumerWidget {
               Text(balance > 0 ? '${person.firstName} owes you' : (balance < 0 ? 'You owe ${person.firstName}' : 'All settled'),
                   style: TextStyle(color: p.muted, fontSize: 13.5)),
               const SizedBox(height: 2),
-              RollingNumber(Money.format(balance, cur),
-                  key: const ValueKey('person-balance'),
-                  style: TextStyle(fontFamily: fontFamily, fontSize: 38, fontWeight: FontWeight.w800, color: balance > 0 ? p.green : p.text, letterSpacing: -1)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RollingNumber(Money.format(balance, cur),
+                      key: const ValueKey('person-balance'),
+                      style: TextStyle(fontFamily: fontFamily, fontSize: 38, fontWeight: FontWeight.w800, color: balance > 0 ? p.green : p.text, letterSpacing: -1)),
+                ),
+              ),
               if (overdue > 0) ...[const SizedBox(height: 8), const StatusTag(DebtStatus.overdue)],
             ]),
           ),

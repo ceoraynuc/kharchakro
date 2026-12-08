@@ -308,7 +308,7 @@ class NavPill extends StatelessWidget {
     final n = icons.length;
     return Container(
       height: 66,
-      width: itemW * n + 20,
+      width: itemW * n + 22,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: const Color(0xFF0B0B0C),
