@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,42 +11,44 @@ import 'avatar.dart';
 import 'basics.dart';
 
 IconData categoryIcon(String c) => switch (c) {
-      'Food' => Icons.restaurant_rounded,
-      'Chai' => Icons.coffee_rounded,
-      'Transport' => Icons.directions_bus_rounded,
-      'Fuel' => Icons.local_gas_station_rounded,
-      'Bills' => Icons.receipt_long_rounded,
-      'Rent' => Icons.home_rounded,
-      'Shopping' => Icons.shopping_bag_rounded,
-      'Mobile load' => Icons.phone_iphone_rounded,
-      'Health' => Icons.favorite_rounded,
-      'Education' => Icons.school_rounded,
-      'Gift' => Icons.card_giftcard_rounded,
-      'Salary' => Icons.work_rounded,
-      'Freelance' => Icons.laptop_mac_rounded,
-      'Business' => Icons.storefront_rounded,
-      'Pocket money' => Icons.savings_rounded,
-      'Loan' => Icons.handshake_rounded,
-      'Travel' => Icons.flight_rounded,
-      'Emergency' => Icons.medical_services_rounded,
-      'Bill split' => Icons.call_split_rounded,
-      _ => Icons.more_horiz_rounded,
-    };
+  'Food' => CupertinoIcons.cart,
+  'Chai' => CupertinoIcons.flame,
+  'Transport' => CupertinoIcons.bus,
+  'Fuel' => CupertinoIcons.car_detailed,
+  'Bills' => CupertinoIcons.bolt,
+  'Rent' => CupertinoIcons.house,
+  'Shopping' => CupertinoIcons.bag,
+  'Mobile load' => CupertinoIcons.device_phone_portrait,
+  'Health' => CupertinoIcons.heart,
+  'Education' => CupertinoIcons.book,
+  'Gift' => CupertinoIcons.gift,
+  'Salary' => CupertinoIcons.briefcase,
+  'Freelance' => CupertinoIcons.desktopcomputer,
+  'Business' => CupertinoIcons.building_2_fill,
+  'Pocket money' => CupertinoIcons.money_dollar_circle,
+  'Loan' => CupertinoIcons.hand_raised,
+  'Travel' => CupertinoIcons.airplane,
+  'Emergency' => CupertinoIcons.bandage,
+  'Bill split' => CupertinoIcons.divide_circle,
+  _ => CupertinoIcons.ellipsis,
+};
 
 IconData kindIcon(EntryKind k) => switch (k) {
-      EntryKind.expense => Icons.north_east_rounded,
-      EntryKind.income => Icons.add_rounded,
-      EntryKind.lent => Icons.call_made_rounded,
-      EntryKind.borrowed => Icons.call_received_rounded,
-      EntryKind.repaidToMe => Icons.south_west_rounded,
-      EntryKind.repaidByMe => Icons.swap_horiz_rounded,
-    };
+  EntryKind.expense => CupertinoIcons.arrow_up_right,
+  EntryKind.income => CupertinoIcons.arrow_down_left,
+  EntryKind.lent => CupertinoIcons.arrow_up_right_circle,
+  EntryKind.borrowed => CupertinoIcons.arrow_down_left_circle,
+  EntryKind.repaidToMe => CupertinoIcons.arrow_down_left,
+  EntryKind.repaidByMe => CupertinoIcons.arrow_2_squarepath,
+};
 
-/// One activity row: avatar or icon, title, "Lent · Food · 10:41pm", amount.
+/// One activity row, designed to sit inside an [InsetGroup].
 class EntryTile extends ConsumerWidget {
-  const EntryTile({super.key, required this.entry, this.onTap, this.showDivider = true});
+  const EntryTile({super.key, required this.entry, this.onTap, this.showDivider = false});
   final Entry entry;
   final VoidCallback? onTap;
+
+  /// Kept for older call sites; dividers now come from [InsetGroup].
   final bool showDivider;
 
   @override
@@ -53,46 +56,30 @@ class EntryTile extends ConsumerWidget {
     final p = context.pal;
     final person = ref.watch(peopleByIdProvider)[entry.personId];
     final debt = ref.watch(debtStatesProvider)[entry.id];
-    final time = DateFormat('h:mma').format(entry.date).toLowerCase();
+    final time = DateFormat('h:mm a').format(entry.date);
     final title = person?.name ?? (entry.note.isNotEmpty ? entry.note : entry.category);
     final sub = [entry.kind.label, if (person != null || entry.note.isEmpty) entry.category else null, time].whereType<String>().join(' · ');
     final incoming = entry.kind.isIncoming;
-    return Pressable(
+    return GroupRow(
       onTap: onTap,
-      scale: 0.98,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(border: showDivider ? Border(bottom: BorderSide(color: p.border)) : null),
-          child: Row(children: [
-            if (person != null)
-              Avatar(name: person.name, size: 46)
-            else
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: p.border), color: p.card),
-                child: Icon(entry.kind == EntryKind.expense ? categoryIcon(entry.category) : kindIcon(entry.kind), size: 20, color: p.text),
-              ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: p.text)),
-                const SizedBox(height: 3),
-                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.muted)),
-              ]),
-            ),
-            const SizedBox(width: 8),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(
-                '${incoming ? '+' : ''}${Money.format(entry.amountMinor, entry.currency)}',
-                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: incoming ? p.green : p.text),
-              ),
-              if (debt != null) ...[const SizedBox(height: 4), StatusTag(debt.status(DateTime.now()))],
-            ]),
-          ]),
-        ),
+      chevron: false,
+      minHeight: 64,
+      leading: person != null
+          ? Avatar(name: person.name, size: 40)
+          : RowIcon(entry.kind == EntryKind.expense ? categoryIcon(entry.category) : kindIcon(entry.kind), size: 40),
+      title: title,
+      titleStyle: T.body(p.text).copyWith(fontWeight: FontWeight.w500),
+      subtitle: sub,
+      trailing: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${incoming ? '+' : ''}${Money.format(entry.amountMinor, entry.currency)}',
+            style: T.money(incoming ? p.green : p.text, 16, weight: FontWeight.w600),
+          ),
+          if (debt != null) ...[const SizedBox(height: 4), StatusTag(debt.status(DateTime.now()))],
+        ],
       ),
     );
   }

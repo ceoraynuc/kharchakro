@@ -20,10 +20,10 @@ class AuthConfig {
   static bool get useFirebase => backend == 'firebase' && _apiKey.isNotEmpty && _appId.isNotEmpty;
 
   static FirebaseOptions firebaseOptions() => FirebaseOptions(
-        apiKey: _apiKey,
-        appId: _appId,
-        messagingSenderId: _senderId,
-        projectId: _projectId,
-        iosBundleId: defaultTargetPlatform == TargetPlatform.iOS ? _iosBundleId : null,
-      );
+    apiKey: _apiKey,
+    appId: _appId,
+    messagingSenderId: _senderId,
+    projectId: _projectId,
+    iosBundleId: defaultTargetPlatform == TargetPlatform.iOS ? _iosBundleId : null,
+  );
 }

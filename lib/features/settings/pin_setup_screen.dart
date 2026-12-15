@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,25 +16,28 @@ class PinDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        key: ValueKey(error),
-        tween: Tween(begin: error ? 1 : 0, end: 0),
-        duration: const Duration(milliseconds: 420),
-        builder: (_, v, child) => Transform.translate(offset: Offset(12 * v * (v * 10 % 2 < 1 ? 1 : -1), 0), child: child),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (var i = 0; i < 4; i++)
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              margin: const EdgeInsets.symmetric(horizontal: 10),
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: i < count ? (error ? const Color(0xFFFF6B6B) : Colors.white) : Colors.transparent,
-                border: Border.all(color: error ? const Color(0xFFFF6B6B) : const Color(0xFF5A5A60), width: 1.6),
-              ),
+    key: ValueKey(error),
+    tween: Tween(begin: error ? 1 : 0, end: 0),
+    duration: const Duration(milliseconds: 420),
+    builder: (_, v, child) => Transform.translate(offset: Offset(12 * v * (v * 10 % 2 < 1 ? 1 : -1), 0), child: child),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 4; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: i < count ? (error ? const Color(0xFFFF453A) : Colors.white) : Colors.transparent,
+              border: Border.all(color: error ? const Color(0xFFFF453A) : Colors.white, width: 1.3),
             ),
-        ]),
-      );
+          ),
+      ],
+    ),
+  );
 }
 
 /// Choose + confirm a 4-digit PIN. Pops `true` when saved.
@@ -78,30 +82,39 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
 
   @override
   Widget build(BuildContext context) => Theme(
-        data: blackTheme(),
-        child: Scaffold(
-          backgroundColor: Colors.black,
-          body: SafeArea(
-            child: Column(children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: CircleIconButton(icon: Icons.close_rounded, onDark: true, tooltip: 'Cancel', onTap: () => Navigator.of(context).pop(false)),
-                ),
+    data: blackTheme(),
+    child: Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: CircleIconButton(icon: CupertinoIcons.xmark, onDark: true, tooltip: 'Cancel', onTap: () => Navigator.of(context).pop(false)),
               ),
-              const Spacer(),
-              const Icon(Icons.lock_outline_rounded, color: Colors.white, size: 34),
-              const SizedBox(height: 16),
-              Text(_error ? 'PINs didn\'t match. Try again' : (_first.isEmpty ? 'Choose a 4-digit PIN' : 'Confirm your PIN'),
-                  style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 26),
-              PinDots(count: _pin.length, error: _error),
-              const Spacer(),
-              SizedBox(height: 300, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 30), child: Keypad(onKey: _key, showDot: false))),
-              const SizedBox(height: 20),
-            ]),
-          ),
+            ),
+            const Spacer(),
+            const Icon(CupertinoIcons.lock_fill, color: Colors.white, size: 32),
+            const SizedBox(height: 16),
+            Text(_error ? 'Passcodes didn\'t match' : (_first.isEmpty ? 'Choose a Passcode' : 'Confirm Passcode'), style: T.title3(Colors.white)),
+            const SizedBox(height: 4),
+            Text(_error ? 'Try again.' : 'Four digits to unlock Kharcha Kro.', style: T.subhead(const Color(0x99EBEBF5))),
+            const SizedBox(height: 26),
+            PinDots(count: _pin.length, error: _error),
+            const Spacer(),
+            SizedBox(
+              height: 380,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 44),
+                child: Keypad(onKey: _key, showDot: false, circles: true),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

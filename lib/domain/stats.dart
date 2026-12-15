@@ -10,19 +10,11 @@ class MonthTotal {
 /// Spent (expenses) and earned (income) for the last [count] months, oldest first.
 List<MonthTotal> monthlyTotals(Iterable<Entry> entries, String currency, DateTime now, {int count = 6}) {
   final months = [for (var i = count - 1; i >= 0; i--) DateTime(now.year, now.month - i)];
-  return [
-    for (final m in months)
-      MonthTotal(
-        m,
-        _sum(entries, currency, m, EntryKind.expense),
-        _sum(entries, currency, m, EntryKind.income),
-      ),
-  ];
+  return [for (final m in months) MonthTotal(m, _sum(entries, currency, m, EntryKind.expense), _sum(entries, currency, m, EntryKind.income))];
 }
 
-int _sum(Iterable<Entry> entries, String currency, DateTime m, EntryKind k) => entries
-    .where((e) => e.kind == k && e.currency == currency && e.date.year == m.year && e.date.month == m.month)
-    .fold(0, (a, e) => a + e.amountMinor);
+int _sum(Iterable<Entry> entries, String currency, DateTime m, EntryKind k) =>
+    entries.where((e) => e.kind == k && e.currency == currency && e.date.year == m.year && e.date.month == m.month).fold(0, (a, e) => a + e.amountMinor);
 
 /// Expense total per category in [month], largest first.
 List<(String, int)> categoryTotals(Iterable<Entry> entries, String currency, DateTime month) {

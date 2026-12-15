@@ -112,7 +112,9 @@ void main() {
       final seen = <int>[];
       final sub = stream.listen((l) => seen.add(l.length));
       await pumpEventQueue();
-      await repo.saveEntry(Entry(id: 'x', kind: EntryKind.expense, amountMinor: 100, currency: 'PKR', category: 'Food', date: DateTime(2026), createdAt: DateTime(2026)));
+      await repo.saveEntry(
+        Entry(id: 'x', kind: EntryKind.expense, amountMinor: 100, currency: 'PKR', category: 'Food', date: DateTime(2026), createdAt: DateTime(2026)),
+      );
       await pumpEventQueue();
       await sub.cancel();
       expect(seen, [0, 1]);
@@ -132,7 +134,18 @@ void main() {
       expect(await repo.exportJson(), isNot(isEmpty));
       await expectLater(repo.importJson('{"format":"other"}'), throwsFormatException);
 
-      await repo.saveEntry(Entry(id: 'q', kind: EntryKind.expense, amountMinor: 100, currency: 'PKR', category: 'Food', note: 'a, "b"', date: DateTime(2026), createdAt: DateTime(2026)));
+      await repo.saveEntry(
+        Entry(
+          id: 'q',
+          kind: EntryKind.expense,
+          amountMinor: 100,
+          currency: 'PKR',
+          category: 'Food',
+          note: 'a, "b"',
+          date: DateTime(2026),
+          createdAt: DateTime(2026),
+        ),
+      );
       final csv = await repo.exportCsv();
       expect(csv.split('\n').first, startsWith('Date,Type,Person,Amount'));
       expect(csv, contains('"a, ""b"""'));

@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
@@ -8,12 +12,13 @@ import '../../services/settings.dart';
 import '../../ui/routes.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/basics.dart';
-import '../../ui/widgets/collapsing_header.dart';
 import '../../ui/widgets/entry_tile.dart';
 import '../../ui/widgets/rolling_number.dart';
+import '../auth/auth_widgets.dart';
 import '../entry/amount_entry_screen.dart';
 import '../entry/entry_detail_sheet.dart';
 import '../ledger/split_bill_screen.dart';
+import '../people/people_screen.dart';
 import 'search_screen.dart';
 
 String greeting(DateTime now) {
@@ -36,95 +41,63 @@ class HomeScreen extends ConsumerWidget {
     final cur = ref.watch(settingsProvider).currency;
     final entriesAsync = ref.watch(entriesProvider);
     final entries = entriesAsync.value ?? const <Entry>[];
-    final recent = entries.take(8).toList();
-    final top = MediaQuery.paddingOf(context).top;
-    final net = totals.net;
+    final recent = entries.take(6).toList();
+    final now = DateTime.now();
 
-    return CustomScrollView(
-      key: const PageStorageKey('home'),
+    return LargeTitlePage(
+      eyebrow: '${greeting(now)} · ${DateFormat('EEEE d MMMM').format(now)}',
+      title: 'Hello ${user?.firstName ?? ''}',
+      actions: [
+        NavCircle(icon: CupertinoIcons.search, tooltip: 'Search', onTap: () => Navigator.of(context).push(SlideUpRoute(const SearchScreen()))),
+        NavCircle(icon: CupertinoIcons.add, tooltip: 'Add', filled: true, onTap: () => showQuickAdd(context)),
+      ],
       slivers: [
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: CollapsingHeader(
-            min: top + 76,
-            max: top + 432,
-            builder: (context, t) => Padding(
-              padding: EdgeInsets.fromLTRB(20, top + 14, 20, 18),
-              child: Stack(
-                children: [
-                  // greeting row
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Opacity(
-                              opacity: (1 - t * 3).clamp(0.0, 1.0),
-                              child: Text(greeting(DateTime.now()), style: TextStyle(color: p.onHeaderMuted, fontSize: 13)),
-                            ),
-                            Text(
-                              'Hello ${user?.firstName ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: p.onHeader, fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.6),
-                            ),
-                          ],
-                        ),
-                      ),
-                      CircleIconButton(
-                        icon: Icons.search_rounded,
-                        onDark: true,
-                        tooltip: 'Search',
-                        onTap: () => Navigator.of(context).push(SlideUpRoute(const SearchScreen())),
-                      ),
-                      const SizedBox(width: 10),
-                      CircleIconButton(icon: Icons.add_rounded, onDark: true, tooltip: 'Add', onTap: () => showQuickAdd(context)),
-                    ],
-                  ),
-                  // balance + card, fading/sliding away on collapse
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 74 - 40 * t,
-                    child: Opacity(
-                      opacity: (1 - t * 1.6).clamp(0.0, 1.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Net balance', style: TextStyle(color: p.onHeaderMuted, fontSize: 13)),
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '${net < 0 ? '−' : ''}${Currencies.of(cur).symbol} ',
-                                  style: TextStyle(color: p.onHeader, fontSize: 34, fontWeight: FontWeight.w700),
-                                ),
-                                RollingNumber(
-                                  Money.format(net, cur).split(' ').last,
-                                  key: const ValueKey('net-balance'),
-                                  style: TextStyle(color: p.onHeader, fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -1.2, fontFamily: fontFamily),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          _BalanceCard(get: totals.toGet, owe: totals.toOwe, wallet: totals.wallet, spent: totals.spentThisMonth, currency: cur),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: FadeSlideIn(
+              child: _BalanceCard(net: totals.net, wallet: totals.wallet, spent: totals.spentThisMonth, currency: cur),
             ),
           ),
         ),
         SliverToBoxAdapter(
-          child: SectionHeader('Recent activity', action: entries.isEmpty ? null : 'See all', onAction: onSeeAll),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: FadeSlideIn(
+                    index: 1,
+                    child: _SummaryTile(
+                      label: "You'll get",
+                      value: totals.toGet,
+                      currency: cur,
+                      icon: CupertinoIcons.arrow_down_left,
+                      color: p.green,
+                      onTap: () => Navigator.of(context).push(PushRoute(const PeopleScreen())),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FadeSlideIn(
+                    index: 2,
+                    child: _SummaryTile(
+                      label: 'You owe',
+                      value: totals.toOwe,
+                      currency: cur,
+                      icon: CupertinoIcons.arrow_up_right,
+                      color: p.text,
+                      onTap: () => Navigator.of(context).push(PushRoute(const PeopleScreen())),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: SectionTitle('Recent Activity', action: entries.isEmpty ? null : 'See All', onAction: onSeeAll),
         ),
         if (entriesAsync.isLoading && entries.isEmpty)
           const SliverToBoxAdapter(
@@ -135,162 +108,240 @@ class HomeScreen extends ConsumerWidget {
           )
         else if (recent.isEmpty)
           SliverToBoxAdapter(
-            child: EmptyState(
-              title: 'Nothing here yet',
-              subtitle: 'Add your first expense or lend some money\nto a friend. It all stays on your phone.',
-              action: 'Add expense',
-              onAction: () => Navigator.of(context).push(SlideUpRoute(const AmountEntryScreen(kind: EntryKind.expense))),
+            child: InsetGroup(
+              children: [
+                EmptyState(
+                  title: 'Nothing here yet',
+                  subtitle: 'Add your first expense or lend some money to a friend. It all stays on your phone.',
+                  action: 'Add Expense',
+                  onAction: () => Navigator.of(context).push(SlideUpRoute(const AmountEntryScreen(kind: EntryKind.expense))),
+                ),
+              ],
             ),
           )
         else
-          SliverList.builder(
-            itemCount: recent.length,
-            itemBuilder: (context, i) => FadeSlideIn(
-              key: ValueKey(recent[i].id),
-              index: i,
-              child: EntryTile(entry: recent[i], showDivider: i != recent.length - 1, onTap: () => showEntryDetail(context, ref, recent[i])),
+          SliverToBoxAdapter(
+            child: FadeSlideIn(
+              index: 3,
+              child: InsetGroup(
+                dividerIndent: 70,
+                children: [for (final e in recent) EntryTile(key: ValueKey(e.id), entry: e, onTap: () => showEntryDetail(context, ref, e))],
+              ),
             ),
           ),
-        const SliverToBoxAdapter(child: SizedBox(height: 120)),
       ],
     );
   }
 }
 
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.get, required this.owe, required this.wallet, required this.spent, required this.currency});
-  final int get, owe, wallet, spent;
+/// Apple Cash–style black card with a slow light sheen.
+class _BalanceCard extends StatefulWidget {
+  const _BalanceCard({required this.net, required this.wallet, required this.spent, required this.currency});
+  final int net, wallet, spent;
   final String currency;
 
   @override
+  State<_BalanceCard> createState() => _BalanceCardState();
+}
+
+class _BalanceCardState extends State<_BalanceCard> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 7))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    Widget half(String label, int v, IconData icon) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 15, color: const Color(0xFF3A3A3A)),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: const TextStyle(color: Color(0xFF3A3A3A), fontSize: 12.5, fontWeight: FontWeight.w600),
+    final net = widget.net;
+    final cur = widget.currency;
+    const muted = Color(0x99EBEBF5);
+    return AspectRatio(
+      aspectRatio: 1.62,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, child) {
+          final a = _c.value * 2 * math.pi;
+          return Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              color: const Color(0xFF0A0A0B),
+              border: Border.all(color: const Color(0x1FFFFFFF), width: 0.6),
+              gradient: LinearGradient(
+                begin: Alignment(-1 + 0.3 * math.sin(a), -1),
+                end: Alignment(1, 1 + 0.3 * math.cos(a)),
+                colors: const [Color(0xFF2A2A2D), Color(0xFF0B0B0C), Color(0xFF151517), Color(0xFF050505)],
+                stops: const [0, 0.42, 0.7, 1],
               ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: RollingNumber(
-              Money.format(v, currency),
-              style: const TextStyle(color: Color(0xFF111111), fontSize: 22, fontWeight: FontWeight.w800, fontFamily: fontFamily),
+              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 14))],
             ),
-          ),
-        ],
-      ),
-    );
-    return Container(
-      height: 196,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(colors: [Color(0xFFD9D7D3), Color(0xFFB9B6B1), Color(0xFFCFCCC8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-      ),
-      child: Stack(
-        children: [
-          Positioned(right: -6, top: -8, child: Icon(Icons.contactless_outlined, size: 30, color: Colors.black.withValues(alpha: 0.5))),
-          Column(
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: RadialGradient(
+                center: Alignment(math.cos(a) * 0.9, -0.6 + math.sin(a) * 0.3),
+                radius: 1.1,
+                colors: const [Color(0x16FFFFFF), Color(0x00FFFFFF)],
+              ),
+            ),
+            child: child,
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  half("You'll get", get, Icons.south_west_rounded),
-                  Container(width: 1, height: 44, color: Colors.black12),
-                  const SizedBox(width: 14),
-                  half('You owe', owe, Icons.north_east_rounded),
+                  Text('Net balance', style: T.subhead(muted).copyWith(fontWeight: FontWeight.w500)),
+                  const Spacer(),
+                  const KkLogo(size: 30),
                 ],
               ),
               const Spacer(),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('In wallet', style: TextStyle(color: Color(0xFF3A3A3A), fontSize: 12)),
-                        Text(
-                          '${wallet < 0 ? '−' : ''}${Money.format(wallet, currency)}',
-                          style: const TextStyle(color: Color(0xFF111111), fontSize: 15, fontWeight: FontWeight.w700),
-                        ),
-                      ],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text('${net < 0 ? '−' : ''}${Currencies.of(cur).symbol} ', style: T.money(Colors.white, 28, weight: FontWeight.w500)),
+                    RollingNumber(
+                      Money.format(net, cur).split(' ').last,
+                      key: const ValueKey('net-balance'),
+                      style: T.money(Colors.white, 44, weight: FontWeight.w700),
                     ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      const Text('Spent this month', style: TextStyle(color: Color(0xFF3A3A3A), fontSize: 12)),
-                      Text(
-                        Money.format(spent, currency),
-                        style: const TextStyle(color: Color(0xFF111111), fontSize: 15, fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 6),
-              const Text(
-                'KHARCHA KRO',
-                style: TextStyle(color: Color(0xFF4A4A4A), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 2.4),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(child: _cardStat('In wallet', '${widget.wallet < 0 ? '−' : ''}${Money.format(widget.wallet, cur)}')),
+                  Expanded(child: _cardStat('Spent this month', Money.format(widget.spent, cur))),
+                ],
               ),
             ],
           ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cardStat(String label, String value) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: T.caption(const Color(0x99EBEBF5))),
+      const SizedBox(height: 2),
+      Text(
+        value,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: T.money(Colors.white, 16, weight: FontWeight.w600),
+      ),
+    ],
+  );
+}
+
+class _SummaryTile extends StatelessWidget {
+  const _SummaryTile({required this.label, required this.value, required this.currency, required this.icon, required this.color, required this.onTap});
+  final String label;
+  final int value;
+  final String currency;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Tappable(
+      onTap: onTap,
+      semanticLabel: '$label ${Money.format(value, currency)}',
+      scale: 0.97,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(22)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.15)),
+                  child: Icon(icon, size: 14, color: color),
+                ),
+                const Spacer(),
+                Icon(CupertinoIcons.chevron_right, size: 13, color: p.faint),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(label, style: T.footnote(p.muted).copyWith(fontWeight: FontWeight.w500)),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: RollingNumber(Money.format(value, currency), style: T.money(p.text, 22, weight: FontWeight.w700)),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// "+" sheet: every way to add money.
+/// "+" sheet: every way to add money (iOS action list).
 void showQuickAdd(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
     builder: (ctx) {
       final p = ctx.pal;
-      Widget item(IconData icon, String title, String sub, VoidCallback go) => ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 2),
-        leading: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: p.border),
-            color: p.card,
-          ),
-          child: Icon(icon, color: p.text, size: 20),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(fontWeight: FontWeight.w700, color: p.text),
-        ),
-        subtitle: Text(sub, style: TextStyle(color: p.muted, fontSize: 12.5)),
+      void open(EntryKind k) => Navigator.of(context).push(SlideUpRoute(AmountEntryScreen(kind: k)));
+      Widget item(IconData icon, Color color, String title, String sub, VoidCallback go) => GroupRow(
+        leading: IconBadge(icon, color: color, size: 32),
+        title: title,
+        subtitle: sub,
         onTap: () {
           Navigator.of(ctx).pop();
           go();
         },
       );
-      void open(EntryKind k) => Navigator.of(context).push(SlideUpRoute(AmountEntryScreen(kind: k)));
       return SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            item(Icons.north_east_rounded, 'Expense', 'Money you spent', () => open(EntryKind.expense)),
-            item(Icons.add_rounded, 'Income', 'Salary, freelance, gifts', () => open(EntryKind.income)),
-            item(Icons.call_made_rounded, 'Lend', 'You gave money to someone', () => open(EntryKind.lent)),
-            item(Icons.call_received_rounded, 'Borrow', 'You took money from someone', () => open(EntryKind.borrowed)),
-            item(Icons.call_split_rounded, 'Split bill', 'Share a bill with friends', () => Navigator.of(context).push(SlideUpRoute(const SplitBillScreen()))),
-            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Text('Add', style: T.title3(p.text)),
+            ),
+            InsetGroup(
+              dividerIndent: 62,
+              children: [
+                item(CupertinoIcons.cart_fill, const Color(0xFF636366), 'Expense', 'Money you spent', () => open(EntryKind.expense)),
+                item(CupertinoIcons.arrow_down_left, const Color(0xFF30B158), 'Income', 'Salary, freelance, gifts', () => open(EntryKind.income)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            InsetGroup(
+              dividerIndent: 62,
+              children: [
+                item(CupertinoIcons.arrow_up_right, const Color(0xFF1C1C1E), 'Lend', 'You gave money to someone', () => open(EntryKind.lent)),
+                item(CupertinoIcons.arrow_down_left, const Color(0xFF48484A), 'Borrow', 'You took money from someone', () => open(EntryKind.borrowed)),
+                item(
+                  CupertinoIcons.divide,
+                  const Color(0xFF8E8E93),
+                  'Split Bill',
+                  'Share a bill with friends',
+                  () => Navigator.of(context).push(SlideUpRoute(const SplitBillScreen())),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
           ],
         ),
       );

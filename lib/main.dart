@@ -27,12 +27,14 @@ Future<void> main() async {
   final notifications = NotificationService();
   await notifications.init();
 
-  runApp(ProviderScope(
-    overrides: [
-      sharedPrefsProvider.overrideWithValue(prefs),
-      authRepositoryProvider.overrideWithValue(auth),
-      notificationServiceProvider.overrideWithValue(notifications),
-    ],
-    child: const KharchaKroApp(),
-  ));
+  runApp(
+    ProviderScope(
+      overrides: [
+        sharedPrefsProvider.overrideWithValue(prefs),
+        authRepositoryProvider.overrideWithValue(auth),
+        notificationServiceProvider.overrideWithValue(notifications),
+      ],
+      child: const KharchaKroApp(),
+    ),
+  );
 }

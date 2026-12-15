@@ -4,8 +4,8 @@ import '../../domain/models.dart';
 /// Mutable form state for a new entry while the user fills the screens.
 class EntryDraft {
   EntryDraft({required this.kind, this.person, required this.currency, String? category})
-      : category = category ?? Categories.forKind(kind).first,
-        date = DateTime.now();
+    : category = category ?? Categories.forKind(kind).first,
+      date = DateTime.now();
 
   EntryKind kind;
   Person? person;
@@ -22,21 +22,21 @@ class EntryDraft {
   String? receiptPath;
 
   Entry build(int amountMinor) => Entry(
-        id: uuid.v4(),
-        kind: kind,
-        personId: kind.needsPerson ? person?.id : null,
-        amountMinor: amountMinor,
-        currency: currency,
-        category: category,
-        note: note.trim(),
-        date: date,
-        place: (place ?? '').trim().isEmpty ? null : place!.trim(),
-        latitude: latitude,
-        longitude: longitude,
-        method: method,
-        dueDate: kind.isDebt ? dueDate : null,
-        recurrence: recurrence,
-        receiptPath: receiptPath,
-        createdAt: DateTime.now(),
-      );
+    id: uuid.v4(),
+    kind: kind,
+    personId: kind.needsPerson ? person?.id : null,
+    amountMinor: amountMinor,
+    currency: currency,
+    category: category,
+    note: note.trim(),
+    date: date,
+    place: (place ?? '').trim().isEmpty ? null : place!.trim(),
+    latitude: latitude,
+    longitude: longitude,
+    method: method,
+    dueDate: kind.isDebt ? dueDate : null,
+    recurrence: recurrence,
+    receiptPath: receiptPath,
+    createdAt: DateTime.now(),
+  );
 }

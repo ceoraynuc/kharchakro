@@ -56,19 +56,27 @@ List<PlannedNotification> planDebtReminders({
     if (prefs.dueReminders) {
       final before = _at(due.subtract(const Duration(days: 1)), 18);
       if (before.isAfter(now)) {
-        out.add(PlannedNotification(
-          id: 0, when: before, kind: NotificationKind.dueSoon,
-          title: mine ? 'Due tomorrow' : 'Payment due tomorrow',
-          body: mine ? '$who owes you $amt — due tomorrow' : 'You owe $who $amt — due tomorrow',
-        ));
+        out.add(
+          PlannedNotification(
+            id: 0,
+            when: before,
+            kind: NotificationKind.dueSoon,
+            title: mine ? 'Due tomorrow' : 'Payment due tomorrow',
+            body: mine ? '$who owes you $amt — due tomorrow' : 'You owe $who $amt — due tomorrow',
+          ),
+        );
       }
       final onDay = _at(due, 9);
       if (onDay.isAfter(now)) {
-        out.add(PlannedNotification(
-          id: 0, when: onDay, kind: NotificationKind.dueToday,
-          title: mine ? 'Due today 📅' : 'Pay today 📅',
-          body: mine ? '$who owes you $amt — due today' : 'You owe $who $amt — due today',
-        ));
+        out.add(
+          PlannedNotification(
+            id: 0,
+            when: onDay,
+            kind: NotificationKind.dueToday,
+            title: mine ? 'Due today 📅' : 'Pay today 📅',
+            body: mine ? '$who owes you $amt — due today' : 'You owe $who $amt — due today',
+          ),
+        );
       }
     }
 
@@ -96,12 +104,14 @@ List<PlannedNotification> planDebtReminders({
 }
 
 PlannedNotification _overdue(String who, String amt, int days, bool mine, DateTime t) => PlannedNotification(
-      id: 0, when: t, kind: NotificationKind.overdue,
-      title: mine ? 'Still waiting on $who' : 'Overdue: you owe $who',
-      body: mine
-          ? "$who hasn't paid $amt yet ($days ${days == 1 ? 'day' : 'days'} overdue). Send a friendly reminder?"
-          : 'You owe $who $amt — $days ${days == 1 ? 'day' : 'days'} past due. Clear it today?',
-    );
+  id: 0,
+  when: t,
+  kind: NotificationKind.overdue,
+  title: mine ? 'Still waiting on $who' : 'Overdue: you owe $who',
+  body: mine
+      ? "$who hasn't paid $amt yet ($days ${days == 1 ? 'day' : 'days'} overdue). Send a friendly reminder?"
+      : 'You owe $who $amt — $days ${days == 1 ? 'day' : 'days'} past due. Clear it today?',
+);
 
 /// Roasts for 2, 4 and 7 days of not opening the app, starting at
 /// [rotation] so each open shows fresh lines. Times are nudged into

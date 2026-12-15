@@ -49,36 +49,35 @@ class AppSettings {
     bool? biometrics,
     bool? onboardingSeen,
     int? roastRotation,
-  }) =>
-      AppSettings(
-        currency: currency ?? this.currency,
-        themeMode: themeMode ?? this.themeMode,
-        sounds: sounds ?? this.sounds,
-        haptics: haptics ?? this.haptics,
-        notifications: notifications ?? this.notifications,
-        dueReminders: dueReminders ?? this.dueReminders,
-        overdueNudges: overdueNudges ?? this.overdueNudges,
-        roasts: roasts ?? this.roasts,
-        appLock: appLock ?? this.appLock,
-        biometrics: biometrics ?? this.biometrics,
-        onboardingSeen: onboardingSeen ?? this.onboardingSeen,
-        roastRotation: roastRotation ?? this.roastRotation,
-      );
+  }) => AppSettings(
+    currency: currency ?? this.currency,
+    themeMode: themeMode ?? this.themeMode,
+    sounds: sounds ?? this.sounds,
+    haptics: haptics ?? this.haptics,
+    notifications: notifications ?? this.notifications,
+    dueReminders: dueReminders ?? this.dueReminders,
+    overdueNudges: overdueNudges ?? this.overdueNudges,
+    roasts: roasts ?? this.roasts,
+    appLock: appLock ?? this.appLock,
+    biometrics: biometrics ?? this.biometrics,
+    onboardingSeen: onboardingSeen ?? this.onboardingSeen,
+    roastRotation: roastRotation ?? this.roastRotation,
+  );
 
   static AppSettings load(SharedPreferences p) => AppSettings(
-        currency: p.getString('currency') ?? 'PKR',
-        themeMode: p.getString('theme') == 'light' ? ThemeMode.light : ThemeMode.dark,
-        sounds: p.getBool('sounds') ?? true,
-        haptics: p.getBool('haptics') ?? true,
-        notifications: p.getBool('notifications') ?? true,
-        dueReminders: p.getBool('dueReminders') ?? true,
-        overdueNudges: p.getBool('overdueNudges') ?? true,
-        roasts: p.getBool('roasts') ?? true,
-        appLock: p.getBool('appLock') ?? false,
-        biometrics: p.getBool('biometrics') ?? false,
-        onboardingSeen: p.getBool('onboardingSeen') ?? false,
-        roastRotation: p.getInt('roastRotation') ?? 0,
-      );
+    currency: p.getString('currency') ?? 'PKR',
+    themeMode: p.getString('theme') == 'light' ? ThemeMode.light : ThemeMode.dark,
+    sounds: p.getBool('sounds') ?? true,
+    haptics: p.getBool('haptics') ?? true,
+    notifications: p.getBool('notifications') ?? true,
+    dueReminders: p.getBool('dueReminders') ?? true,
+    overdueNudges: p.getBool('overdueNudges') ?? true,
+    roasts: p.getBool('roasts') ?? true,
+    appLock: p.getBool('appLock') ?? false,
+    biometrics: p.getBool('biometrics') ?? false,
+    onboardingSeen: p.getBool('onboardingSeen') ?? false,
+    roastRotation: p.getInt('roastRotation') ?? 0,
+  );
 
   Future<void> save(SharedPreferences p) async {
     await p.setString('currency', currency);

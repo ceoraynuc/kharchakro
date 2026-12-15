@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -42,7 +43,7 @@ class PersonDetailScreen extends ConsumerWidget {
     void settle() {
       final plan = settleUpPlan(all, personId, cur);
       if (plan.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('You and ${person.firstName} are all settled 🎉')));
+        toast(context, 'You and ${person.firstName} are all settled 🎉');
         return;
       }
       final net = balance.abs();
@@ -50,6 +51,10 @@ class PersonDetailScreen extends ConsumerWidget {
     }
 
     Future<void> remind() async {
+      if (balance <= 0) {
+        toast(context, '${person.firstName} doesn\'t owe you anything right now');
+        return;
+      }
       final user = ref.read(authProvider).value;
       final oldest = debts.where((d) => d.theyOweMe).firstOrNull;
       final msg = reminderMessage(name: person.name, amountMinor: balance, currency: cur, oldest: oldest, fromName: user?.firstName);
@@ -61,129 +66,195 @@ class PersonDetailScreen extends ConsumerWidget {
       await SharePlus.instance.share(ShareParams(text: msg, subject: 'A gentle reminder'));
     }
 
+    Future<void> menu() async {
+      final choice = await showModalBottomSheet<String>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InsetGroup(
+                children: [
+                  GroupRow(
+                    leading: Icon(CupertinoIcons.pencil, color: ctx.pal.text),
+                    title: 'Edit Contact',
+                    chevron: false,
+                    onTap: () => Navigator.pop(ctx, 'edit'),
+                  ),
+                  GroupRow(
+                    leading: Icon(CupertinoIcons.trash, color: ctx.pal.red),
+                    title: 'Delete ${person.firstName}',
+                    destructive: true,
+                    chevron: false,
+                    onTap: () => Navigator.pop(ctx, 'delete'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        ),
+      );
+      if (!context.mounted) return;
+      if (choice == 'edit') {
+        await showAddPersonSheet(context, ref, existing: person);
+        return;
+      }
+      if (choice == 'delete') {
+        final ok = await appleConfirm(
+          context,
+          title: 'Delete ${person.firstName}?',
+          message: 'Their whole history will be removed too.',
+          confirm: 'Delete',
+          destructive: true,
+        );
+        if (ok) {
+          await ref.read(ledgerProvider).deletePerson(person.id);
+          if (context.mounted) Navigator.of(context).pop();
+        }
+      }
+    }
+
     return Scaffold(
-      body: SafeArea(
-        child: CustomScrollView(slivers: [
+      body: LargeTitlePage(
+        title: person.name,
+        showBack: true,
+        largeTitle: false,
+        bottomPadding: 40,
+        actions: [NavCircle(icon: CupertinoIcons.ellipsis, tooltip: 'More', onTap: menu)],
+        slivers: [
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Row(children: [
-                CircleIconButton(icon: Icons.chevron_left_rounded, tooltip: 'Back', onTap: () => Navigator.of(context).pop()),
-                const Spacer(),
-                PopupMenuButton<String>(
-                  icon: Icon(Icons.more_horiz_rounded, color: p.text),
-                  onSelected: (v) async {
-                    if (v == 'edit') await showAddPersonSheet(context, ref, existing: person);
-                    if (v == 'delete' && context.mounted) {
-                      final ok = await showDialog<bool>(
-                        context: context,
-                        builder: (d) => AlertDialog(
-                          title: Text('Delete ${person.firstName}?'),
-                          content: const Text('Their whole history will be removed too.'),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-                            TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Delete', style: TextStyle(color: p.red))),
-                          ],
-                        ),
-                      );
-                      if (ok == true) {
-                        await ref.read(ledgerProvider).deletePerson(person.id);
-                        if (context.mounted) Navigator.of(context).pop();
-                      }
-                    }
-                  },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'edit', child: Text('Edit')),
-                    PopupMenuItem(value: 'delete', child: Text('Delete')),
-                  ],
+            child: Column(
+              children: [
+                const SizedBox(height: 4),
+                Avatar(name: person.name, size: 96, heroTag: 'person-${person.id}'),
+                const SizedBox(height: 12),
+                Text(person.name, textAlign: TextAlign.center, style: T.title1(p.text)),
+                if (person.phone != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(person.phone!, style: T.subhead(p.muted)),
+                  ),
+                const SizedBox(height: 18),
+                Text(balance > 0 ? '${person.firstName} owes you' : (balance < 0 ? 'You owe ${person.firstName}' : 'All settled'), style: T.subhead(p.muted)),
+                const SizedBox(height: 2),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: RollingNumber(
+                      Money.format(balance, cur),
+                      key: const ValueKey('person-balance'),
+                      style: T.money(balance > 0 ? p.green : p.text, 44, weight: FontWeight.w700),
+                    ),
+                  ),
                 ),
-              ]),
+                if (overdue > 0) ...[const SizedBox(height: 8), const StatusTag(DebtStatus.overdue)],
+              ],
             ),
           ),
           SliverToBoxAdapter(
-            child: Column(children: [
-              Avatar(name: person.name, size: 92, heroTag: 'person-${person.id}'),
-              const SizedBox(height: 12),
-              Text(person.name, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.text)),
-              if (person.phone != null) Text(person.phone!, style: TextStyle(color: p.muted, fontSize: 13)),
-              const SizedBox(height: 18),
-              Text(balance > 0 ? '${person.firstName} owes you' : (balance < 0 ? 'You owe ${person.firstName}' : 'All settled'),
-                  style: TextStyle(color: p.muted, fontSize: 13.5)),
-              const SizedBox(height: 2),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: RollingNumber(Money.format(balance, cur),
-                      key: const ValueKey('person-balance'),
-                      style: TextStyle(fontFamily: fontFamily, fontSize: 38, fontWeight: FontWeight.w800, color: balance > 0 ? p.green : p.text, letterSpacing: -1)),
-                ),
-              ),
-              if (overdue > 0) ...[const SizedBox(height: 8), const StatusTag(DebtStatus.overdue)],
-            ]),
-          ),
-          SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 24, 14, 0),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                RoundAction(icon: Icons.call_made_rounded, label: 'Lend', onTap: () => open(EntryKind.lent)),
-                RoundAction(icon: Icons.call_received_rounded, label: 'Borrow', onTap: () => open(EntryKind.borrowed)),
-                RoundAction(icon: Icons.handshake_outlined, label: 'Settle up', onTap: settle),
-                RoundAction(icon: Icons.notifications_active_outlined, label: 'Remind', onTap: balance > 0 ? remind : () {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${person.firstName} doesn\'t owe you anything right now')));
-                }),
-              ]),
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+              child: Row(
+                children: [
+                  _Action(icon: CupertinoIcons.arrow_up_right, label: 'Lend', onTap: () => open(EntryKind.lent)),
+                  _Action(icon: CupertinoIcons.arrow_down_left, label: 'Borrow', onTap: () => open(EntryKind.borrowed)),
+                  _Action(icon: CupertinoIcons.checkmark_seal, label: 'Settle up', onTap: settle),
+                  _Action(icon: CupertinoIcons.bell, label: 'Remind', onTap: remind),
+                ],
+              ),
             ),
           ),
           if (debts.isNotEmpty) ...[
-            const SliverToBoxAdapter(child: SectionHeader('Open')),
-            SliverList.builder(
-              itemCount: debts.length,
-              itemBuilder: (_, i) {
-                final d = debts[i];
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: p.border)),
-                    child: Row(children: [
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(d.theyOweMe ? 'You lent · ${d.entry.category}' : 'You borrowed · ${d.entry.category}',
-                              style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
+            const SliverToBoxAdapter(child: SectionTitle('Open')),
+            SliverToBoxAdapter(
+              child: InsetGroup(
+                children: [
+                  for (final d in debts)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  d.theyOweMe ? 'You lent · ${d.entry.category}' : 'You borrowed · ${d.entry.category}',
+                                  style: T.body(p.text).copyWith(fontWeight: FontWeight.w500),
+                                ),
+                              ),
+                              StatusTag(d.status(now)),
+                            ],
+                          ),
                           const SizedBox(height: 3),
-                          Text('${Money.format(d.entry.amountMinor, cur)} total · ${Money.format(d.remaining, cur)} left',
-                              style: TextStyle(color: p.muted, fontSize: 12.5)),
-                          const SizedBox(height: 8),
+                          Text('${Money.format(d.remaining, cur)} left of ${Money.format(d.entry.amountMinor, cur)}', style: T.footnote(p.muted)),
+                          const SizedBox(height: 10),
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(3),
                             child: TweenAnimationBuilder<double>(
                               tween: Tween(begin: 0, end: 1 - d.remaining / d.entry.amountMinor),
-                              duration: const Duration(milliseconds: 800),
+                              duration: const Duration(milliseconds: 900),
                               curve: Curves.easeOutCubic,
-                              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 5, backgroundColor: p.border, color: p.text),
+                              builder: (_, v, _) =>
+                                  LinearProgressIndicator(value: v, minHeight: 5, backgroundColor: p.fill, color: d.theyOweMe ? p.green : p.text),
                             ),
                           ),
-                        ]),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      StatusTag(d.status(now)),
-                    ]),
-                  ),
-                );
-              },
+                    ),
+                ],
+              ),
             ),
           ],
-          SliverToBoxAdapter(child: SectionHeader('History', action: '${mine.length} entries')),
-          if (mine.isEmpty)
-            SliverToBoxAdapter(child: EmptyState(title: 'No history yet', subtitle: 'Lend or borrow with ${person.firstName}\nto start the ledger.'))
-          else
-            SliverList.builder(
-              itemCount: mine.length,
-              itemBuilder: (_, i) => FadeSlideIn(index: i, child: EntryTile(entry: mine[i], showDivider: i != mine.length - 1, onTap: () => showEntryDetail(context, ref, mine[i]))),
+          SliverToBoxAdapter(child: SectionTitle('History', action: '${mine.length} entries')),
+          SliverToBoxAdapter(
+            child: mine.isEmpty
+                ? InsetGroup(
+                    children: [EmptyState(title: 'No history yet', subtitle: 'Lend or borrow with ${person.firstName} to start the ledger.')],
+                  )
+                : InsetGroup(
+                    dividerIndent: 70,
+                    children: [for (final e in mine) EntryTile(key: ValueKey(e.id), entry: e, onTap: () => showEntryDetail(context, ref, e))],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Contacts-app style square action.
+class _Action extends StatelessWidget {
+  const _Action({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Tappable(
+          onTap: onTap,
+          semanticLabel: label,
+          scale: 0.94,
+          child: Container(
+            height: 64,
+            decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(16)),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 21, color: p.text),
+                const SizedBox(height: 5),
+                Text(label, style: T.caption(p.text).copyWith(fontWeight: FontWeight.w500)),
+              ],
             ),
-          const SliverToBoxAdapter(child: SizedBox(height: 40)),
-        ]),
+          ),
+        ),
       ),
     );
   }

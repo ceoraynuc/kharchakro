@@ -38,11 +38,7 @@ class Avatar extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [light, dark],
-          begin: Alignment(math.cos(angle), math.sin(angle)),
-          end: Alignment(-math.cos(angle), -math.sin(angle)),
-        ),
+        gradient: LinearGradient(colors: [light, dark], begin: Alignment(math.cos(angle), math.sin(angle)), end: Alignment(-math.cos(angle), -math.sin(angle))),
       ),
       child: CustomPaint(
         painter: _RingPainter(h),

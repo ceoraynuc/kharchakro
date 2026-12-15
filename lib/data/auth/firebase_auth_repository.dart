@@ -49,17 +49,17 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<SignUpResult> signUp({required String name, required String email, required String password}) => _wrap(() async {
-        final cred = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: password);
-        await cred.user!.updateDisplayName(name.trim());
-        await cred.user!.reload();
-        return SignUpResult(_map(_auth.currentUser ?? cred.user!));
-      });
+    final cred = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: password);
+    await cred.user!.updateDisplayName(name.trim());
+    await cred.user!.reload();
+    return SignUpResult(_map(_auth.currentUser ?? cred.user!));
+  });
 
   @override
   Future<AppUser> signIn({required String email, required String password}) => _wrap(() async {
-        final cred = await _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
-        return _map(cred.user!);
-      });
+    final cred = await _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
+    return _map(cred.user!);
+  });
 
   @override
   Future<void> signOut() => _auth.signOut();
@@ -70,9 +70,9 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> deleteAccount({required String password}) => _wrap(() async {
-        final u = _auth.currentUser;
-        if (u == null) throw const AuthException('Not signed in');
-        await u.reauthenticateWithCredential(fb.EmailAuthProvider.credential(email: u.email!, password: password));
-        await u.delete();
-      });
+    final u = _auth.currentUser;
+    if (u == null) throw const AuthException('Not signed in');
+    await u.reauthenticateWithCredential(fb.EmailAuthProvider.credential(email: u.email!, password: password));
+    await u.delete();
+  });
 }

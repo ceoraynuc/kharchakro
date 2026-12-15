@@ -2,12 +2,12 @@ import 'models.dart';
 
 /// Signed effect of an entry on what a person owes me (+ = they owe me).
 int personEffect(Entry e) => switch (e.kind) {
-      EntryKind.lent => e.amountMinor,
-      EntryKind.repaidToMe => -e.amountMinor,
-      EntryKind.borrowed => -e.amountMinor,
-      EntryKind.repaidByMe => e.amountMinor,
-      _ => 0,
-    };
+  EntryKind.lent => e.amountMinor,
+  EntryKind.repaidToMe => -e.amountMinor,
+  EntryKind.borrowed => -e.amountMinor,
+  EntryKind.repaidByMe => e.amountMinor,
+  _ => 0,
+};
 
 /// Signed effect of an entry on cash in my pocket.
 int walletEffect(Entry e) => e.kind.isIncoming ? e.amountMinor : -e.amountMinor;
@@ -42,8 +42,7 @@ Map<String, Map<String, int>> personBalances(Iterable<Entry> entries) {
   return out;
 }
 
-int balanceWith(Iterable<Entry> entries, String personId, String currency) =>
-    personBalances(entries)[personId]?[currency] ?? 0;
+int balanceWith(Iterable<Entry> entries, String personId, String currency) => personBalances(entries)[personId]?[currency] ?? 0;
 
 Totals computeTotals(Iterable<Entry> entries, String currency, DateTime now) {
   var wallet = 0, spent = 0, earned = 0;
@@ -163,10 +162,7 @@ List<(EntryKind, int)> settleUpPlan(Iterable<Entry> entries, String personId, St
   if (get == 0 && owe == 0 && net != 0) {
     return [net > 0 ? (EntryKind.repaidToMe, net) : (EntryKind.repaidByMe, -net)];
   }
-  return [
-    if (get > 0) (EntryKind.repaidToMe, get),
-    if (owe > 0) (EntryKind.repaidByMe, owe),
-  ];
+  return [if (get > 0) (EntryKind.repaidToMe, get), if (owe > 0) (EntryKind.repaidByMe, owe)];
 }
 
 /// Equal split of a bill in minor units; the first shares absorb the paisa remainder.
@@ -180,7 +176,15 @@ List<int> splitEvenly(int totalMinor, int ways) {
 /// Upcoming items for the "Scheduled" card: open debts with a due date and
 /// the next occurrence of recurring entries.
 class ScheduledItem {
-  const ScheduledItem({required this.date, required this.title, required this.subtitle, required this.amountMinor, required this.currency, this.entry, this.debt});
+  const ScheduledItem({
+    required this.date,
+    required this.title,
+    required this.subtitle,
+    required this.amountMinor,
+    required this.currency,
+    this.entry,
+    this.debt,
+  });
   final DateTime date;
   final String title;
   final String subtitle;
@@ -196,20 +200,21 @@ List<ScheduledItem> scheduledItems(Iterable<Entry> entries, Map<String, String> 
     final due = d.entry.dueDate;
     if (!d.isOpen || due == null) continue;
     final who = names[d.entry.personId] ?? 'Someone';
-    items.add(ScheduledItem(
-      date: due,
-      title: d.theyOweMe ? '$who owes you' : 'You owe $who',
-      subtitle: '${d.entry.category} · ${d.status(now) == DebtStatus.overdue ? 'Overdue' : 'Due'}',
-      amountMinor: d.remaining,
-      currency: d.entry.currency,
-      entry: d.entry,
-      debt: d,
-    ));
+    items.add(
+      ScheduledItem(
+        date: due,
+        title: d.theyOweMe ? '$who owes you' : 'You owe $who',
+        subtitle: '${d.entry.category} · ${d.status(now) == DebtStatus.overdue ? 'Overdue' : 'Due'}',
+        amountMinor: d.remaining,
+        currency: d.entry.currency,
+        entry: d.entry,
+        debt: d,
+      ),
+    );
   }
   // recurring: only the latest entry in each recurring series matters
   final seen = <String>{};
-  final recurring = entries.where((e) => e.recurrence != Recurrence.none).toList()
-    ..sort((a, b) => b.date.compareTo(a.date));
+  final recurring = entries.where((e) => e.recurrence != Recurrence.none).toList()..sort((a, b) => b.date.compareTo(a.date));
   for (final e in recurring) {
     final k = '${e.kind.name}|${e.category}|${e.personId}|${e.amountMinor}';
     if (!seen.add(k)) continue;
@@ -217,14 +222,16 @@ List<ScheduledItem> scheduledItems(Iterable<Entry> entries, Map<String, String> 
     while (next.isBefore(_day(now))) {
       next = e.recurrence.next(next);
     }
-    items.add(ScheduledItem(
-      date: next,
-      title: e.note.isNotEmpty ? e.note : e.category,
-      subtitle: '${e.kind.label} · ${e.recurrence.label}',
-      amountMinor: e.amountMinor,
-      currency: e.currency,
-      entry: e,
-    ));
+    items.add(
+      ScheduledItem(
+        date: next,
+        title: e.note.isNotEmpty ? e.note : e.category,
+        subtitle: '${e.kind.label} · ${e.recurrence.label}',
+        amountMinor: e.amountMinor,
+        currency: e.currency,
+        entry: e,
+      ),
+    );
   }
   items.sort((a, b) => a.date.compareTo(b.date));
   return items.take(limit).toList();

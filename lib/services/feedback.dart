@@ -14,10 +14,10 @@ class FeedbackService {
   static bool disabledForTests = false;
 
   AudioPlayer _player(Sfx s) => _players.putIfAbsent(s, () {
-        final p = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
-        p.setPlayerMode(PlayerMode.lowLatency).catchError((_) {});
-        return p;
-      });
+    final p = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
+    p.setPlayerMode(PlayerMode.lowLatency).catchError((_) {});
+    return p;
+  });
 
   Future<void> play(Sfx s) async {
     final st = _settings();

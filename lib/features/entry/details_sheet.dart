@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDatePicker, CupertinoDatePickerMode, CupertinoIcons, CupertinoTheme, CupertinoThemeData;
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -21,7 +22,50 @@ Future<void> showDetailsSheet(BuildContext context, EntryDraft draft) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    showDragHandle: false,
     builder: (_) => _DetailsSheet(draft: draft),
+  );
+}
+
+/// iOS wheel date picker in a sheet.
+Future<DateTime?> pickDateWheel(
+  BuildContext context,
+  DateTime initial, {
+  CupertinoDatePickerMode mode = CupertinoDatePickerMode.dateAndTime,
+  String title = 'Date',
+}) {
+  var value = initial;
+  return showModalBottomSheet<DateTime>(
+    context: context,
+    showDragHandle: false,
+    builder: (ctx) {
+      final pal = ctx.pal;
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SheetBar(
+                title: title,
+                leading: TextAction('Cancel', onTap: () => Navigator.pop(ctx)),
+                trailing: TextAction('Done', bold: true, onTap: () => Navigator.pop(ctx, value)),
+              ),
+            ),
+            SizedBox(
+              height: 230,
+              child: CupertinoTheme(
+                data: CupertinoThemeData(
+                  brightness: pal.brightness,
+                  textTheme: CupertinoTheme.of(ctx).textTheme.copyWith(dateTimePickerTextStyle: T.title3(pal.text).copyWith(fontWeight: FontWeight.w400)),
+                ),
+                child: CupertinoDatePicker(mode: mode, initialDateTime: initial, onDateTimeChanged: (d) => value = d, use24hFormat: false),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
   );
 }
 
@@ -50,22 +94,13 @@ class _DetailsSheetState extends State<_DetailsSheet> {
   }
 
   Future<void> _pickDate() async {
-    final date = await showDatePicker(context: context, initialDate: d.date, firstDate: DateTime(2015), lastDate: DateTime(2100));
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(d.date));
-    setState(() => d.date = DateTime(date.year, date.month, date.day, time?.hour ?? d.date.hour, time?.minute ?? d.date.minute));
+    final v = await pickDateWheel(context, d.date, title: 'When');
+    if (v != null) setState(() => d.date = v);
   }
 
   Future<void> _pickDue() async {
-    final now = DateTime.now();
-    final date = await showDatePicker(
-      context: context,
-      initialDate: d.dueDate ?? now.add(const Duration(days: 7)),
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(2100),
-      helpText: 'When should it be paid back?',
-    );
-    if (date != null) setState(() => d.dueDate = date);
+    final v = await pickDateWheel(context, d.dueDate ?? DateTime.now().add(const Duration(days: 7)), mode: CupertinoDatePickerMode.date, title: 'Pay back by');
+    if (v != null) setState(() => d.dueDate = DateTime(v.year, v.month, v.day));
   }
 
   Future<void> _locate() async {
@@ -78,7 +113,9 @@ class _DetailsSheetState extends State<_DetailsSheet> {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw 'Location permission denied';
-      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 15)));
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 15)),
+      );
       d.latitude = pos.latitude;
       d.longitude = pos.longitude;
       if (_place.text.trim().isEmpty) _place.text = 'Pinned location';
@@ -103,116 +140,163 @@ class _DetailsSheetState extends State<_DetailsSheet> {
       }
       setState(() => d.receiptPath = path);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not attach photo: $e')));
+      if (mounted) toast(context, 'Could not attach photo');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    Widget label(String t) => Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 8),
-          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: pal.muted, letterSpacing: 0.2)),
-        );
-    Widget row(IconData icon, String title, String value, VoidCallback onTap, {VoidCallback? onClear}) => Pressable(
-          onTap: onTap,
-          scale: 0.98,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(color: pal.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: pal.border)),
-            child: Row(children: [
-              Icon(icon, size: 20, color: pal.text),
-              const SizedBox(width: 12),
-              Text(title, style: TextStyle(color: pal.text, fontWeight: FontWeight.w600)),
-              const Spacer(),
-              Text(value, style: TextStyle(color: pal.muted, fontWeight: FontWeight.w600)),
-              if (onClear != null) ...[
-                const SizedBox(width: 6),
-                GestureDetector(onTap: onClear, child: Icon(Icons.close_rounded, size: 18, color: pal.muted)),
-              ],
-            ]),
-          ),
-        );
+    InputDecoration plain(String hint) =>
+        InputDecoration(hintText: hint, filled: false, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 4));
+    Widget fieldRow(IconData icon, Widget field, {Widget? trailing}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: pal.muted),
+          const SizedBox(width: 14),
+          Expanded(child: field),
+          ?trailing,
+        ],
+      ),
+    );
 
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.85,
+      initialChildSize: 0.9,
       maxChildSize: 0.95,
-      builder: (context, scroll) => ListView(
-        controller: scroll,
-        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 28),
+      builder: (context, scroll) => Column(
         children: [
-          Text('Details', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: pal.text)),
-          label('NOTE'),
-          TextField(controller: _note, decoration: const InputDecoration(hintText: 'What was it for?'), maxLines: 2, minLines: 1),
-          label('WHEN'),
-          row(Icons.event_rounded, 'Date & time', DateFormat('d MMM, h:mm a').format(d.date), _pickDate),
-          label('WHERE'),
-          TextField(
-            controller: _place,
-            decoration: InputDecoration(
-              hintText: 'Place, e.g. Dhaba near office',
-              suffixIcon: kIsWeb
-                  ? null
-                  : IconButton(
-                      tooltip: 'Use current location',
-                      icon: _locating
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Icon(d.latitude != null ? Icons.my_location_rounded : Icons.location_searching_rounded, color: pal.text),
-                      onPressed: _locating ? null : _locate,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+            child: SheetBar(
+              title: 'Details',
+              trailing: TextAction('Done', bold: true, onTap: () => Navigator.pop(context)),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              controller: scroll,
+              padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom + 30, top: 8),
+              children: [
+                InsetGroup(
+                  dividerIndent: 50,
+                  children: [
+                    fieldRow(
+                      CupertinoIcons.text_alignleft,
+                      TextField(controller: _note, style: T.body(pal.text), decoration: plain('Note'), maxLines: 3, minLines: 1),
                     ),
-            ),
-          ),
-          if (d.latitude != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6, left: 4),
-              child: Text('📍 ${d.latitude!.toStringAsFixed(4)}, ${d.longitude!.toStringAsFixed(4)}', style: TextStyle(color: pal.muted, fontSize: 12)),
-            ),
-          if (_locError != null)
-            Padding(padding: const EdgeInsets.only(top: 6, left: 4), child: Text(_locError!, style: TextStyle(color: pal.red, fontSize: 12))),
-          label('HOW'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final m in PaymentMethod.values)
-              ChoiceChipPill(label: m.label, selected: d.method == m, onTap: () => setState(() => d.method = m)),
-          ]),
-          if (d.kind.isDebt) ...[
-            label('DUE DATE'),
-            row(Icons.alarm_rounded, 'Pay back by', d.dueDate == null ? 'No due date' : DateFormat('d MMM yyyy').format(d.dueDate!), _pickDue,
-                onClear: d.dueDate == null ? null : () => setState(() => d.dueDate = null)),
-            Padding(
-              padding: const EdgeInsets.only(top: 6, left: 4),
-              child: Text('You\'ll get a reminder the day before and on the day.', style: TextStyle(color: pal.muted, fontSize: 12)),
-            ),
-          ],
-          label('REPEAT'),
-          Wrap(spacing: 8, children: [
-            for (final r in Recurrence.values)
-              ChoiceChipPill(label: r.label, selected: d.recurrence == r, onTap: () => setState(() => d.recurrence = r)),
-          ]),
-          label('CURRENCY'),
-          SizedBox(
-            height: 44,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (final c in Currencies.all)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChipPill(label: c.code, selected: d.currency == c.code, onTap: () => setState(() => d.currency = c.code)),
+                    GroupRow(
+                      leading: Icon(CupertinoIcons.clock, size: 20, color: pal.muted),
+                      title: 'When',
+                      value: DateFormat('d MMM, h:mm a').format(d.date),
+                      onTap: _pickDate,
+                    ),
+                    fieldRow(
+                      CupertinoIcons.location,
+                      TextField(controller: _place, style: T.body(pal.text), decoration: plain('Where')),
+                      trailing: kIsWeb
+                          ? null
+                          : Tappable(
+                              onTap: _locating ? null : _locate,
+                              semanticLabel: 'Use current location',
+                              child: _locating
+                                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                  : Icon(d.latitude != null ? CupertinoIcons.location_fill : CupertinoIcons.location_circle, color: pal.blue, size: 24),
+                            ),
+                    ),
+                  ],
                 ),
-            ]),
-          ),
-          label('RECEIPT'),
-          if (d.receiptPath != null)
-            row(Icons.receipt_rounded, 'Photo attached', 'Remove', () => setState(() => d.receiptPath = null))
-          else
-            Row(children: [
-              if (!kIsWeb) ...[
-                Expanded(child: PillButton(label: 'Camera', icon: Icons.photo_camera_outlined, inverted: true, onTap: () => _receipt(ImageSource.camera))),
-                const SizedBox(width: 10),
+                if (d.latitude != null || _locError != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(32, 6, 32, 0),
+                    child: Text(
+                      _locError ?? 'Pinned at ${d.latitude!.toStringAsFixed(4)}, ${d.longitude!.toStringAsFixed(4)}',
+                      style: T.footnote(_locError != null ? pal.red : pal.muted),
+                    ),
+                  ),
+                const GroupHeader('Paid with'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final m in PaymentMethod.values) ChoiceChipPill(label: m.label, selected: d.method == m, onTap: () => setState(() => d.method = m)),
+                    ],
+                  ),
+                ),
+                if (d.kind.isDebt) ...[
+                  const GroupHeader('Reminder'),
+                  InsetGroup(
+                    footer: 'You\'ll get a reminder the day before and on the day.',
+                    dividerIndent: 16,
+                    children: [
+                      GroupRow(
+                        title: 'Due date',
+                        trailing: AppleSwitch(
+                          value: d.dueDate != null,
+                          onChanged: (v) => setState(() => d.dueDate = v ? DateTime.now().add(const Duration(days: 7)) : null),
+                        ),
+                      ),
+                      if (d.dueDate != null) GroupRow(title: 'Pay back by', value: DateFormat('EEE d MMM yyyy').format(d.dueDate!), onTap: _pickDue),
+                    ],
+                  ),
+                ],
+                const GroupHeader('Repeat'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: AppleSegmented(
+                    labels: const ['Never', 'Weekly', 'Monthly'],
+                    index: Recurrence.values.indexOf(d.recurrence),
+                    onChanged: (i) => setState(() => d.recurrence = Recurrence.values[i]),
+                  ),
+                ),
+                const GroupHeader('Currency'),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final c in Currencies.all)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChipPill(label: c.code, selected: d.currency == c.code, onTap: () => setState(() => d.currency = c.code)),
+                        ),
+                    ],
+                  ),
+                ),
+                const GroupHeader('Receipt'),
+                InsetGroup(
+                  dividerIndent: 50,
+                  children: [
+                    if (d.receiptPath != null)
+                      GroupRow(
+                        leading: Icon(CupertinoIcons.doc_text_fill, color: pal.green, size: 22),
+                        title: 'Photo attached',
+                        trailing: TextAction('Remove', color: pal.red, onTap: () => setState(() => d.receiptPath = null)),
+                      )
+                    else ...[
+                      if (!kIsWeb)
+                        GroupRow(
+                          leading: Icon(CupertinoIcons.camera, color: pal.text, size: 22),
+                          title: 'Take Photo',
+                          chevron: false,
+                          onTap: () => _receipt(ImageSource.camera),
+                        ),
+                      GroupRow(
+                        leading: Icon(CupertinoIcons.photo, color: pal.text, size: 22),
+                        title: 'Choose from Library',
+                        chevron: false,
+                        onTap: () => _receipt(ImageSource.gallery),
+                      ),
+                    ],
+                  ],
+                ),
               ],
-              Expanded(child: PillButton(label: 'Gallery', icon: Icons.photo_outlined, inverted: true, onTap: () => _receipt(ImageSource.gallery))),
-            ]),
-          const SizedBox(height: 24),
-          PillButton(label: 'Done', onTap: () => Navigator.of(context).pop()),
+            ),
+          ),
         ],
       ),
     );

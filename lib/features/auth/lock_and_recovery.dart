@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,23 +62,26 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       child: Scaffold(
         backgroundColor: Colors.black,
         body: SafeArea(
-          child: Column(children: [
-            const Spacer(),
-            const KkLogo(size: 60),
-            const SizedBox(height: 20),
-            Text(_error ? 'Wrong PIN, try again' : 'Enter your PIN', style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 26),
-            PinDots(count: _pin.length, error: _error),
-            const Spacer(),
-            SizedBox(height: 300, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 30), child: Keypad(onKey: _key, showDot: false))),
-            if (bio)
-              TextButton.icon(
-                onPressed: _bio,
-                icon: const Icon(Icons.fingerprint_rounded, color: Colors.white),
-                label: const Text('Use biometrics', style: TextStyle(color: Colors.white)),
+          child: Column(
+            children: [
+              const Spacer(),
+              const AppIconTile(size: 64),
+              const SizedBox(height: 22),
+              Text(_error ? 'Wrong PIN, try again' : 'Enter Passcode', style: T.title3(Colors.white)),
+              const SizedBox(height: 26),
+              PinDots(count: _pin.length, error: _error),
+              const Spacer(),
+              SizedBox(
+                height: 380,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 44),
+                  child: Keypad(onKey: _key, showDot: false, circles: true),
+                ),
               ),
-            const SizedBox(height: 16),
-          ]),
+              if (bio) TextAction('Use Face ID / Fingerprint', color: Colors.white, onTap: _bio),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -91,30 +95,46 @@ class RecoveryCodeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Theme(
-        data: blackTheme(),
-        child: AuthScaffold(
-          title: 'Save your\nrecovery code',
-          subtitle: 'Your account lives only on this phone, so there\'s no reset email. If you forget your password, this code is the way back in.',
-          showBack: false,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 26),
-              decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF2A2A2E))),
-              child: Center(
-                child: SelectableText(code, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 2.5)),
+    data: blackTheme(),
+    child: AuthScaffold(
+      title: 'Save your\nrecovery code',
+      subtitle: 'Your account lives only on this phone, so there\'s no reset email. If you forget your password, this code is the way back in.',
+      showBack: false,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 26),
+          decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(20)),
+          child: Column(
+            children: [
+              const Icon(CupertinoIcons.lock_shield_fill, color: Color(0x99EBEBF5), size: 26),
+              const SizedBox(height: 10),
+              SelectableText(code, style: T.money(Colors.white, 26, weight: FontWeight.w700).copyWith(letterSpacing: 2.5)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Pressable(
+          onTap: () {
+            Clipboard.setData(ClipboardData(text: code));
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
+          },
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(CupertinoIcons.doc_on_doc, color: Colors.white, size: 16),
+                  const SizedBox(width: 6),
+                  Text('Copy Code', style: T.subhead(Colors.white).copyWith(fontWeight: FontWeight.w600)),
+                ],
               ),
             ),
-            const SizedBox(height: 14),
-            Pressable(
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: code));
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
-              },
-              child: const Center(child: Text('Copy code', style: TextStyle(color: Color(0xFFBDBDC2), fontWeight: FontWeight.w700))),
-            ),
-            const SizedBox(height: 28),
-            WhitePill(label: 'I saved it', onTap: () => ref.read(pendingRecoveryCodeProvider.notifier).set(null)),
-          ],
+          ),
         ),
-      );
+        const SizedBox(height: 28),
+        WhitePill(label: 'I saved it', onTap: () => ref.read(pendingRecoveryCodeProvider.notifier).set(null)),
+      ],
+    ),
+  );
 }

@@ -60,8 +60,8 @@ Uint8List pbkdf2(List<int> password, List<int> salt, int iterations, int length)
 /// hashed with PBKDF2; nothing leaves the phone.
 class LocalAuthRepository implements AuthRepository {
   LocalAuthRepository({SecureStore? store, this.iterations = 20000, Random? random})
-      : _store = store ?? const FlutterSecureStore(),
-        _rand = random ?? Random.secure();
+    : _store = store ?? const FlutterSecureStore(),
+      _rand = random ?? Random.secure();
 
   final SecureStore _store;
   final Random _rand;

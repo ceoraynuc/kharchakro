@@ -12,6 +12,7 @@ import 'package:kharchakro/features/settings/settings_screen.dart';
 import 'package:kharchakro/services/feedback.dart';
 import 'package:kharchakro/services/notification_service.dart';
 import 'package:kharchakro/services/settings.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSwitch;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,14 +36,12 @@ Future<Harness> pumpApp(WidgetTester tester, {bool signedIn = false, bool onboar
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      sharedPrefsProvider.overrideWithValue(prefs),
-      authRepositoryProvider.overrideWithValue(auth),
-      databaseProvider.overrideWithValue(db),
-    ],
-    child: const KharchaKroApp(),
-  ));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [sharedPrefsProvider.overrideWithValue(prefs), authRepositoryProvider.overrideWithValue(auth), databaseProvider.overrideWithValue(db)],
+      child: const KharchaKroApp(),
+    ),
+  );
   await settle(tester);
   return Harness(db, auth, semantics);
 }
@@ -89,7 +88,7 @@ void main() {
     await tester.tap(find.text('I saved it'));
     await settle(tester, 20);
 
-    expect(find.text('Hello Rayyan'), findsOneWidget);
+    expect(find.text('Hello Rayyan'), findsWidgets);
     expect(find.text('Nothing here yet'), findsOneWidget);
     await finish(tester, h);
   });
@@ -108,7 +107,7 @@ void main() {
 
   testWidgets('lend to a new person → slide to confirm → success → balance', (tester) async {
     final h = await pumpApp(tester, signedIn: true, onboardingSeen: true);
-    expect(find.text('Hello Rayyan'), findsOneWidget);
+    expect(find.text('Hello Rayyan'), findsWidgets);
 
     // Ledger tab → Lend
     await tester.tap(find.bySemanticsLabel('Ledger'));
@@ -156,7 +155,9 @@ void main() {
     final h = await pumpApp(tester, signedIn: true, onboardingSeen: true);
     final now = DateTime.now();
     await h.db.into(h.db.people).insert(PeopleCompanion.insert(id: 'p1', name: 'Sara Ahmed', createdAt: now));
-    await h.db.into(h.db.entries).insert(EntriesCompanion.insert(id: 'e1', kind: 'lent', personId: const Value('p1'), amountMinor: 300000, category: 'Food', date: now, createdAt: now));
+    await h.db
+        .into(h.db.entries)
+        .insert(EntriesCompanion.insert(id: 'e1', kind: 'lent', personId: const Value('p1'), amountMinor: 300000, category: 'Food', date: now, createdAt: now));
     await settle(tester);
     await tester.tap(find.bySemanticsLabel('Ledger'));
     await settle(tester);
@@ -174,7 +175,18 @@ void main() {
     expect(find.text('Received from Sara Ahmed'), findsOneWidget);
 
     final rows = await h.db.select(h.db.entries).get();
-    final list = rows.map((r) => Entry(id: r.id, kind: EntryKind.values.byName(r.kind), personId: r.personId, amountMinor: r.amountMinor, currency: r.currency, category: r.category, date: r.date, createdAt: r.createdAt));
+    final list = rows.map(
+      (r) => Entry(
+        id: r.id,
+        kind: EntryKind.values.byName(r.kind),
+        personId: r.personId,
+        amountMinor: r.amountMinor,
+        currency: r.currency,
+        category: r.category,
+        date: r.date,
+        createdAt: r.createdAt,
+      ),
+    );
     expect(balanceWith(list, 'p1', 'PKR'), 0);
     await finish(tester, h);
   });
@@ -184,13 +196,23 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Profile'));
     await settle(tester);
     expect(find.text('Rayyan Test'), findsOneWidget);
-    await tester.tap(find.byType(Switch).first); // Dark theme
+    await tester.tap(find.byType(CupertinoSwitch).first); // Dark theme
     await settle(tester);
     final container = ProviderScope.containerOf(tester.element(find.byType(MainShell)));
     expect(container.read(settingsProvider).themeMode, ThemeMode.light);
 
-    await tester.scrollUntilVisible(find.text('No roasts 🙅'), 200, scrollable: find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)).first);
-    final roastSwitch = find.descendant(of: find.ancestor(of: find.text('No roasts 🙅'), matching: find.byType(Row)).first, matching: find.byType(Switch));
+    await tester.scrollUntilVisible(
+      find.text('No roasts 🙅'),
+      200,
+      scrollable: find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)).first,
+    );
+    // centre it so it is clear of the floating tab bar
+    await Scrollable.ensureVisible(tester.element(find.text('No roasts 🙅')), alignment: 0.5);
+    await settle(tester);
+    final roastSwitch = find.descendant(
+      of: find.ancestor(of: find.text('No roasts 🙅'), matching: find.byType(Row)).first,
+      matching: find.byType(CupertinoSwitch),
+    );
     await tester.tap(roastSwitch);
     await settle(tester);
     expect(container.read(settingsProvider).roasts, isFalse);

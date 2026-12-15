@@ -78,7 +78,9 @@ void main() {
       final first = e(EntryKind.lent, 1000, p: 'ali', date: DateTime(2026, 11, 1));
       final second = e(EntryKind.lent, 2000, p: 'ali', date: DateTime(2026, 11, 5));
       final pay = e(EntryKind.repaidToMe, 1500, p: 'ali', date: DateTime(2026, 11, 10));
-      final states = {for (final d in debtStates([second, pay, first])) d.entry.id: d};
+      final states = {
+        for (final d in debtStates([second, pay, first])) d.entry.id: d,
+      };
       expect(states[first.id]!.remaining, 0);
       expect(states[first.id]!.status(now), DebtStatus.paid);
       expect(states[second.id]!.remaining, 150000);
@@ -89,7 +91,9 @@ void main() {
       final lent = e(EntryKind.lent, 1000, p: 'ali');
       final borrowed = e(EntryKind.borrowed, 500, p: 'ali');
       final iPaid = e(EntryKind.repaidByMe, 500, p: 'ali');
-      final s = {for (final d in debtStates([lent, borrowed, iPaid])) d.entry.id: d};
+      final s = {
+        for (final d in debtStates([lent, borrowed, iPaid])) d.entry.id: d,
+      };
       expect(s[lent.id]!.remaining, 100000);
       expect(s[borrowed.id]!.remaining, 0);
     });
@@ -103,7 +107,9 @@ void main() {
     test('overdue only after the due day has passed', () {
       final dueToday = e(EntryKind.lent, 100, p: 'a', due: DateTime(2026, 12, 8));
       final dueYesterday = e(EntryKind.lent, 100, p: 'b', due: DateTime(2026, 12, 7));
-      final s = {for (final d in debtStates([dueToday, dueYesterday])) d.entry.id: d};
+      final s = {
+        for (final d in debtStates([dueToday, dueYesterday])) d.entry.id: d,
+      };
       expect(s[dueToday.id]!.status(now), DebtStatus.pending);
       expect(s[dueYesterday.id]!.status(now), DebtStatus.overdue);
       expect(s[dueYesterday.id]!.daysOverdue(now), 1);
@@ -122,7 +128,17 @@ void main() {
       expect(plan, [(EntryKind.repaidToMe, 500000), (EntryKind.repaidByMe, 200000)]);
       final after = [
         ...entries,
-        for (final (k, a) in plan) Entry(id: 'x$k', kind: k, personId: 'ali', amountMinor: a, currency: 'PKR', category: 'Loan', date: DateTime(2026, 12, 9), createdAt: DateTime(2026, 12, 9)),
+        for (final (k, a) in plan)
+          Entry(
+            id: 'x$k',
+            kind: k,
+            personId: 'ali',
+            amountMinor: a,
+            currency: 'PKR',
+            category: 'Loan',
+            date: DateTime(2026, 12, 9),
+            createdAt: DateTime(2026, 12, 9),
+          ),
       ];
       expect(balanceWith(after, 'ali', 'PKR'), 0);
       expect(debtStates(after).every((d) => !d.isOpen), isTrue);

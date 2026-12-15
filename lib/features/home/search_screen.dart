@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSearchTextField;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,30 +32,46 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           }).toList();
     return Scaffold(
       body: SafeArea(
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-            child: Row(children: [
-              CircleIconButton(icon: Icons.chevron_left_rounded, tooltip: 'Back', onTap: () => Navigator.of(context).pop()),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  autofocus: true,
-                  onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(hintText: 'Search people, notes, categories…', prefixIcon: Icon(Icons.search_rounded, color: p.muted)),
-                ),
-              ),
-            ]),
-          ),
-          Expanded(
-            child: results.isEmpty
-                ? EmptyState(title: 'No matches', subtitle: 'Try a name, a category like "Food",\nor an amount.')
-                : ListView.builder(
-                    itemCount: results.length,
-                    itemBuilder: (_, i) => EntryTile(entry: results[i], onTap: () => showEntryDetail(context, ref, results[i])),
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CupertinoSearchTextField(
+                      autofocus: true,
+                      placeholder: 'People, notes, categories',
+                      onChanged: (v) => setState(() => _q = v),
+                      style: T.body(p.text),
+                      placeholderStyle: T.body(p.muted),
+                      backgroundColor: p.fill,
+                      borderRadius: BorderRadius.circular(18),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                    ),
                   ),
-          ),
-        ]),
+                  TextAction('Cancel', onTap: () => Navigator.of(context).pop()),
+                  const SizedBox(width: 6),
+                ],
+              ),
+            ),
+            Expanded(
+              child: results.isEmpty
+                  ? const EmptyState(title: 'No Results', subtitle: 'Try a name, a category like "Food", or an amount.')
+                  : ListView(
+                      padding: const EdgeInsets.only(bottom: 40),
+                      children: [
+                        GroupHeader(q.isEmpty ? 'Recent' : '${results.length} results'),
+                        InsetGroup(
+                          dividerIndent: 70,
+                          children: [for (final e in results) EntryTile(entry: e, onTap: () => showEntryDetail(context, ref, e))],
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

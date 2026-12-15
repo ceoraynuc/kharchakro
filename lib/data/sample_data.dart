@@ -19,23 +19,32 @@ import '../domain/models.dart';
     return DateTime(d.year, d.month, d.day, hour, minute);
   }
 
-  Entry e(EntryKind k, int rupees, String cat, DateTime date,
-          {Person? p, String note = '', PaymentMethod m = PaymentMethod.cash, DateTime? due, String? place, Recurrence r = Recurrence.none}) =>
-      Entry(
-        id: uuid.v4(),
-        kind: k,
-        personId: p?.id,
-        amountMinor: rupees * 100,
-        currency: currency,
-        category: cat,
-        note: note,
-        date: date,
-        method: m,
-        dueDate: due,
-        place: place,
-        recurrence: r,
-        createdAt: date,
-      );
+  Entry e(
+    EntryKind k,
+    int rupees,
+    String cat,
+    DateTime date, {
+    Person? p,
+    String note = '',
+    PaymentMethod m = PaymentMethod.cash,
+    DateTime? due,
+    String? place,
+    Recurrence r = Recurrence.none,
+  }) => Entry(
+    id: uuid.v4(),
+    kind: k,
+    personId: p?.id,
+    amountMinor: rupees * 100,
+    currency: currency,
+    category: cat,
+    note: note,
+    date: date,
+    method: m,
+    dueDate: due,
+    place: place,
+    recurrence: r,
+    createdAt: date,
+  );
 
   final entries = <Entry>[
     // income

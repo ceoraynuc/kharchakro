@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,7 +44,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
     final cur = ref.read(settingsProvider).currency;
     if (_total <= 0 || _selected.isEmpty) {
       ref.read(feedbackProvider).play(Sfx.error);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter the bill and pick at least one friend')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter the bill and pick at least one friend', textAlign: TextAlign.center)));
       return;
     }
     final shares = splitEvenly(_total, _ways);
@@ -70,13 +71,26 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
     await Future.delayed(const Duration(milliseconds: 600));
     ref.read(feedbackProvider).play(Sfx.success);
     if (!mounted) return;
-    final summary = Entry(id: uuid.v4(), kind: EntryKind.lent, amountMinor: _total, currency: cur, category: 'Bill split', note: note, date: now, createdAt: now);
+    final summary = Entry(
+      id: uuid.v4(),
+      kind: EntryKind.lent,
+      amountMinor: _total,
+      currency: cur,
+      category: 'Bill split',
+      note: note,
+      date: now,
+      createdAt: now,
+    );
     final names = ids.map((i) => people[i]?.firstName ?? '').join(', ');
-    Navigator.of(context).pushReplacement(FadeRoute(SuccessScreen(
-      entry: summary,
-      personName: names,
-      extraNote: 'Each share: ${Money.format(shares.last, cur)}${_includeMe ? ' (yours is saved as an expense)' : ''}',
-    )));
+    Navigator.of(context).pushReplacement(
+      FadeRoute(
+        SuccessScreen(
+          entry: summary,
+          personName: names,
+          extraNote: 'Each share: ${Money.format(shares.last, cur)}${_includeMe ? ' (yours is saved as an expense)' : ''}',
+        ),
+      ),
+    );
   }
 
   @override
@@ -89,65 +103,111 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
       child: Scaffold(
         backgroundColor: Colors.black,
         body: SafeArea(
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(children: [
-                CircleIconButton(icon: Icons.chevron_left_rounded, onDark: true, tooltip: 'Back', onTap: () => Navigator.of(context).maybePop()),
-                const Expanded(child: Text('Split bill', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w600))),
-                const SizedBox(width: 44),
-              ]),
-            ),
-            const SizedBox(height: 18),
-            Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Padding(padding: const EdgeInsets.only(top: 4, right: 6), child: Text(Currencies.of(cur).symbol, style: const TextStyle(color: Colors.white70, fontSize: 20))),
-              Text(Money.display(_typed), style: TextStyle(color: _typed.isEmpty ? Colors.white38 : Colors.white, fontSize: 52, fontWeight: FontWeight.w700, letterSpacing: -1.5)),
-            ]),
-            Text(_ways == 0 ? 'Pick who was there' : '$_ways ways · ${Money.format(share, cur)} each', style: const TextStyle(color: Color(0xFF8E8E93), fontSize: 13)),
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 92,
-              child: ListView(padding: const EdgeInsets.symmetric(horizontal: 16), scrollDirection: Axis.horizontal, children: [
-                _pick('Me', _includeMe, () => setState(() => _includeMe = !_includeMe), const Icon(Icons.person_rounded, color: Colors.white)),
-                for (final person in people)
-                  _pick(person.firstName, _selected.contains(person.id), () => setState(() => _selected.contains(person.id) ? _selected.remove(person.id) : _selected.add(person.id)),
-                      Avatar(name: person.name, size: 52)),
-                _pick('New', false, () async {
-                  final person = await showAddPersonSheet(context, ref);
-                  if (person != null) setState(() => _selected.add(person.id));
-                }, const Icon(Icons.add_rounded, color: Colors.white)),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: TextField(controller: _note, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'What was it? e.g. Dinner at Monal')),
-            ),
-            Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6), child: Keypad(onKey: (k) => setState(() => _typed = Money.applyKey(_typed, k))))),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
-              child: SlideToConfirm(label: 'Slide to split ${Money.format(_total, cur)}', enabled: _total > 0 && _selected.isNotEmpty, onConfirm: _confirm),
-            ),
-          ]),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    CircleIconButton(icon: CupertinoIcons.xmark, onDark: true, tooltip: 'Back', onTap: () => Navigator.of(context).maybePop()),
+                    Expanded(
+                      child: Text('Split Bill', textAlign: TextAlign.center, style: T.headline(Colors.white)),
+                    ),
+                    const SizedBox(width: 44),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, right: 6),
+                    child: Text(Currencies.of(cur).symbol, style: const TextStyle(color: Colors.white70, fontSize: 20)),
+                  ),
+                  Text(Money.display(_typed), style: T.money(_typed.isEmpty ? Colors.white30 : Colors.white, 58, weight: FontWeight.w600)),
+                ],
+              ),
+              Text(
+                _ways == 0 ? 'Pick who was there' : '$_ways ways · ${Money.format(share, cur)} each',
+                style: const TextStyle(color: Color(0xFF8E8E93), fontSize: 13),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 92,
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    _pick('Me', _includeMe, () => setState(() => _includeMe = !_includeMe), const Icon(CupertinoIcons.person_fill, color: Colors.white)),
+                    for (final person in people)
+                      _pick(
+                        person.firstName,
+                        _selected.contains(person.id),
+                        () => setState(() => _selected.contains(person.id) ? _selected.remove(person.id) : _selected.add(person.id)),
+                        Avatar(name: person.name, size: 52),
+                      ),
+                    _pick('New', false, () async {
+                      final person = await showAddPersonSheet(context, ref);
+                      if (person != null) setState(() => _selected.add(person.id));
+                    }, const Icon(CupertinoIcons.add, color: Colors.white)),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: TextField(
+                  controller: _note,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(hintText: 'What was it? e.g. Dinner at Monal'),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+                  child: Keypad(onKey: (k) => setState(() => _typed = Money.applyKey(_typed, k))),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                child: SlideToConfirm(label: 'Slide to split ${Money.format(_total, cur)}', enabled: _total > 0 && _selected.isNotEmpty, onConfirm: _confirm),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _pick(String label, bool on, VoidCallback tap, Widget child) => Padding(
-        padding: const EdgeInsets.only(right: 12),
-        child: Pressable(
-          onTap: tap,
-          semanticLabel: label,
-          child: Column(children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.all(2.5),
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: on ? Colors.white : const Color(0xFF2A2A2E), width: 2)),
-              child: Container(width: 52, height: 52, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF1A1A1C)), child: Center(child: child)),
+    padding: const EdgeInsets.only(right: 12),
+    child: Pressable(
+      onTap: tap,
+      semanticLabel: label,
+      child: Column(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(2.5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: on ? Colors.white : const Color(0xFF2A2A2E), width: 2),
             ),
-            const SizedBox(height: 6),
-            Text(label, style: TextStyle(color: on ? Colors.white : const Color(0xFF8E8E93), fontSize: 12, fontWeight: FontWeight.w600)),
-          ]),
-        ),
-      );
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF1A1A1C)),
+              child: Center(child: child),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: TextStyle(color: on ? Colors.white : const Color(0xFF8E8E93), fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    ),
+  );
 }

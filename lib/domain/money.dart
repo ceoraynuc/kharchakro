@@ -21,8 +21,7 @@ class Currencies {
     Currency('AUD', r'A$', 'Australian Dollar'),
   ];
 
-  static Currency of(String code) =>
-      all.firstWhere((c) => c.code == code, orElse: () => Currency(code, code, code));
+  static Currency of(String code) => all.firstWhere((c) => c.code == code, orElse: () => Currency(code, code, code));
 }
 
 /// Formats minor units (paisa / cents) as human money.

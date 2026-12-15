@@ -26,8 +26,7 @@ class NotificationService {
   /// Tests set this to keep the OS plugin out of the way.
   static bool forceUnsupported = false;
 
-  static bool get supported =>
-      !forceUnsupported && !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
+  static bool get supported => !forceUnsupported && !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
   static const _channel = AndroidNotificationDetails(
     'reminders',

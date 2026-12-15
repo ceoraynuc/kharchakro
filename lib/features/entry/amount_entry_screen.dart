@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,7 +70,16 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
       final person = _d.person;
       if (person == null) return 'Pick who this is with';
       final now = balanceWith(entries, person.id, cur);
-      final draft = Entry(id: '_', kind: _d.kind, personId: person.id, amountMinor: amt, currency: cur, category: '', date: DateTime.now(), createdAt: DateTime.now());
+      final draft = Entry(
+        id: '_',
+        kind: _d.kind,
+        personId: person.id,
+        amountMinor: amt,
+        currency: cur,
+        category: '',
+        date: DateTime.now(),
+        createdAt: DateTime.now(),
+      );
       final after = now + personEffect(draft);
       if (after > 0) return '${person.firstName} will owe you ${Money.format(after, cur)}';
       if (after < 0) return 'You will owe ${person.firstName} ${Money.format(after, cur)}';
@@ -125,126 +135,156 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
       child: Scaffold(
         backgroundColor: Colors.black,
         body: SafeArea(
-          child: Column(children: [
-            // top bar
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(children: [
-                CircleIconButton(icon: Icons.chevron_left_rounded, onDark: true, tooltip: 'Back', onTap: () => Navigator.of(context).maybePop()),
-                Expanded(
-                  child: Text(_d.kind.actionTitle, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w600)),
+          child: Column(
+            children: [
+              // top bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    CircleIconButton(icon: CupertinoIcons.xmark, onDark: true, tooltip: 'Back', onTap: () => Navigator.of(context).maybePop()),
+                    Expanded(
+                      child: Text(_d.kind.actionTitle, textAlign: TextAlign.center, style: T.headline(Colors.white)),
+                    ),
+                    CircleIconButton(
+                      icon: CupertinoIcons.slider_horizontal_3,
+                      onDark: true,
+                      tooltip: 'Details',
+                      onTap: () async {
+                        await showDetailsSheet(context, _d);
+                        setState(() {});
+                      },
+                    ),
+                  ],
                 ),
-                CircleIconButton(icon: Icons.tune_rounded, onDark: true, tooltip: 'Details', onTap: () async {
+              ),
+              const SizedBox(height: 14),
+              // who / what chip
+              Pressable(
+                onTap: _d.kind.needsPerson
+                    ? _pickPerson
+                    : () async {
+                        await showDetailsSheet(context, _d);
+                        setState(() {});
+                      },
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
+                  decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(40)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_d.kind.needsPerson && _d.person != null)
+                        Avatar(name: _d.person!.name, size: 38, heroTag: 'avatar-${_d.person!.id}')
+                      else
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF3A3A3C)),
+                          child: Icon(_d.kind.needsPerson ? CupertinoIcons.person_add : categoryIcon(_d.category), color: Colors.white, size: 18),
+                        ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_whoTitle(), style: T.subhead(Colors.white).copyWith(fontWeight: FontWeight.w600)),
+                          Text(_whoSub(), style: T.caption(const Color(0x99EBEBF5))),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // amount
+              Expanded(
+                flex: 5,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6, right: 6),
+                              child: Text(cur.symbol, style: T.money(const Color(0x99EBEBF5), 26, weight: FontWeight.w500)),
+                            ),
+                            AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 200),
+                              style: TextStyle(
+                                fontFamily: fontFamily,
+                                color: _typed.isEmpty ? Colors.white30 : Colors.white,
+                                fontSize: bigSize * 1.1,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -bigSize * 0.045,
+                                fontFeatures: T.tabular,
+                              ),
+                              child: Builder(builder: (context) => PopInAmount(amountText, style: DefaultTextStyle.of(context).style)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: Text(
+                        _shake ?? _afterText(),
+                        key: ValueKey(_shake ?? 'after'),
+                        style: T.footnote(_shake != null ? const Color(0xFFFF453A) : const Color(0x99EBEBF5)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // categories
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: cats.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) => ChoiceChipPill(
+                    dark: true,
+                    label: cats[i],
+                    icon: categoryIcon(cats[i]),
+                    selected: _d.category == cats[i],
+                    onTap: () => setState(() => _d.category = cats[i]),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              // details summary
+              Pressable(
+                onTap: () async {
                   await showDetailsSheet(context, _d);
                   setState(() {});
-                }),
-              ]),
-            ),
-            const SizedBox(height: 14),
-            // who / what chip
-            Pressable(
-              onTap: _d.kind.needsPerson ? _pickPerson : () async {
-                await showDetailsSheet(context, _d);
-                setState(() {});
-              },
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
-                decoration: BoxDecoration(color: const Color(0xFF151517), borderRadius: BorderRadius.circular(40), border: Border.all(color: const Color(0xFF232326))),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (_d.kind.needsPerson && _d.person != null)
-                    Avatar(name: _d.person!.name, size: 38, heroTag: 'avatar-${_d.person!.id}')
-                  else
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF232326)),
-                      child: Icon(_d.kind.needsPerson ? Icons.person_add_alt_1_rounded : categoryIcon(_d.category), color: Colors.white, size: 19),
-                    ),
-                  const SizedBox(width: 10),
-                  Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(_whoTitle(), style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w600)),
-                    Text(_whoSub(), style: const TextStyle(color: Color(0xFF7C7C80), fontSize: 11.5)),
-                  ]),
-                ]),
-              ),
-            ),
-            // amount
-            Expanded(
-              flex: 5,
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6, right: 6),
-                    child: Text(cur.symbol, style: const TextStyle(color: Colors.white70, fontSize: 24, fontWeight: FontWeight.w500)),
-                  ),
-                  AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 200),
-                    style: TextStyle(fontFamily: fontFamily, color: _typed.isEmpty ? Colors.white38 : Colors.white, fontSize: bigSize, fontWeight: FontWeight.w700, letterSpacing: -2),
-                    child: Builder(builder: (context) => PopInAmount(amountText, style: DefaultTextStyle.of(context).style)),
-                  ),
-                ]),
-                const SizedBox(height: 8),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: Text(
-                    _shake ?? _afterText(),
-                    key: ValueKey(_shake ?? 'after'),
-                    style: TextStyle(color: _shake != null ? const Color(0xFFFF8A80) : const Color(0xFF7C7C80), fontSize: 13),
-                  ),
-                ),
-              ]),
-            ),
-            // categories
-            SizedBox(
-              height: 44,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
-                itemCount: cats.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => ChoiceChipPill(
-                  dark: true,
-                  label: cats[i],
-                  icon: categoryIcon(cats[i]),
-                  selected: _d.category == cats[i],
-                  onTap: () => setState(() => _d.category = cats[i]),
+                },
+                child: Text(
+                  '${[_d.method.label, DateFormat('d MMM').format(_d.date), if (_d.dueDate != null) 'due ${DateFormat('d MMM').format(_d.dueDate!)}', if (_d.recurrence != Recurrence.none) _d.recurrence.label, if ((_d.place ?? '').isNotEmpty) _d.place!, if (_d.note.isNotEmpty) '“${_d.note}”', if (_d.receiptPath != null) '🧾'].join('  ·  ')}   Edit details ›',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: T.footnote(const Color(0x99EBEBF5)).copyWith(fontWeight: FontWeight.w500),
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            // details summary
-            Pressable(
-              onTap: () async {
-                await showDetailsSheet(context, _d);
-                setState(() {});
-              },
-              child: Text(
-                '${[
-                  _d.method.label,
-                  DateFormat('d MMM').format(_d.date),
-                  if (_d.dueDate != null) 'due ${DateFormat('d MMM').format(_d.dueDate!)}',
-                  if (_d.recurrence != Recurrence.none) _d.recurrence.label,
-                  if ((_d.place ?? '').isNotEmpty) _d.place!,
-                  if (_d.note.isNotEmpty) '“${_d.note}”',
-                  if (_d.receiptPath != null) '🧾',
-                ].join('  ·  ')}   Edit details ›',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFF9A9A9F), fontSize: 12.5, fontWeight: FontWeight.w600),
+              Expanded(
+                flex: 6,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+                  child: Keypad(onKey: _key),
+                ),
               ),
-            ),
-            Expanded(
-              flex: 6,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
-                child: Keypad(onKey: _key),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                child: SlideToConfirm(key: const ValueKey('slide'), label: slideLabel, enabled: _minor > 0, onConfirm: _confirm),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
-              child: SlideToConfirm(key: const ValueKey('slide'), label: slideLabel, enabled: _minor > 0, onConfirm: _confirm),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );

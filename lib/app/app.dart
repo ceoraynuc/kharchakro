@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,7 +19,6 @@ import '../services/notification_service.dart';
 import '../services/settings.dart';
 import '../ui/theme.dart';
 import '../ui/widgets/basics.dart';
-import '../ui/widgets/controls.dart';
 import 'providers.dart';
 
 class KharchaKroApp extends ConsumerWidget {
@@ -33,6 +33,9 @@ class KharchaKroApp extends ConsumerWidget {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: mode,
+      scrollBehavior: const AppleScrollBehavior(),
+      themeAnimationDuration: const Duration(milliseconds: 380),
+      themeAnimationCurve: Curves.easeOutCubic,
       home: const RootGate(),
     );
   }
@@ -114,17 +117,17 @@ class _Splash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.6, end: 1),
-            duration: const Duration(milliseconds: 700),
-            curve: Curves.elasticOut,
-            builder: (_, v, child) => Transform.scale(scale: v, child: child),
-            child: const KkLogo(size: 84),
-          ),
-        ),
-      );
+    backgroundColor: Colors.black,
+    body: Center(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.6, end: 1),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.elasticOut,
+        builder: (_, v, child) => Transform.scale(scale: v, child: child),
+        child: const KkLogo(size: 84),
+      ),
+    ),
+  );
 }
 
 class MainShell extends ConsumerStatefulWidget {
@@ -164,11 +167,9 @@ class _MainShellState extends ConsumerState<MainShell> with SingleTickerProvider
   Future<void> _reschedule() async {
     final entries = await ref.read(ledgerProvider).entries();
     final people = await ref.read(ledgerProvider).people();
-    await ref.read(notificationServiceProvider).reschedule(
-          entries: entries,
-          names: {for (final p in people) p.id: p.name},
-          settings: ref.read(settingsProvider),
-        );
+    await ref
+        .read(notificationServiceProvider)
+        .reschedule(entries: entries, names: {for (final p in people) p.id: p.name}, settings: ref.read(settingsProvider));
   }
 
   Future<void> _maybeAskPermission() async {
@@ -200,30 +201,59 @@ class _MainShellState extends ConsumerState<MainShell> with SingleTickerProvider
     ref.listen(settingsProvider.select((s) => (s.notifications, s.dueReminders, s.overdueNudges, s.roasts)), (_, _) => _reschedule());
 
     return Scaffold(
-      body: Stack(children: [
-        FadeTransition(
-          opacity: CurvedAnimation(parent: _fade, curve: Curves.easeOut),
-          child: IndexedStack(index: _tab, children: [
-            HomeScreen(onSeeAll: () => _go(1)),
-            const LedgerScreen(),
-            const StatsScreen(),
-            const SettingsScreen(),
-          ]),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: MediaQuery.paddingOf(context).bottom + 14,
-          child: Center(
-            child: NavPill(
+      body: Stack(
+        children: [
+          FadeTransition(
+            opacity: CurvedAnimation(parent: _fade, curve: Curves.easeOut),
+            child: IndexedStack(
               index: _tab,
-              onChanged: _go,
-              icons: const [Icons.home_outlined, Icons.swap_horiz_rounded, Icons.insert_chart_outlined_rounded, Icons.person_outline_rounded],
-              labels: const ['Home', 'Ledger', 'Stats', 'Profile'],
+              children: [
+                HomeScreen(onSeeAll: () => _go(1)),
+                const LedgerScreen(),
+                const StatsScreen(),
+                const SettingsScreen(),
+              ],
             ),
           ),
-        ),
-      ]),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: MediaQuery.paddingOf(context).bottom + 12,
+            child: Center(
+              child: GlassTabBar(
+                index: _tab,
+                onChanged: _go,
+                icons: const [CupertinoIcons.house, CupertinoIcons.arrow_right_arrow_left_circle, CupertinoIcons.chart_bar, CupertinoIcons.person_crop_circle],
+                activeIcons: const [
+                  CupertinoIcons.house_fill,
+                  CupertinoIcons.arrow_right_arrow_left_circle_fill,
+                  CupertinoIcons.chart_bar_fill,
+                  CupertinoIcons.person_crop_circle_fill,
+                ],
+                labels: const ['Home', 'Ledger', 'Stats', 'Profile'],
+              ),
+            ),
+          ),
+          // soft fade so content dissolves under the floating tab bar
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: MediaQuery.paddingOf(context).bottom + 70,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [context.pal.bg.withValues(alpha: 0), context.pal.bg.withValues(alpha: 0.85)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -234,23 +264,43 @@ class _PermissionSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    Widget point(IconData icon, String title, String body) => Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 44, child: Icon(icon, size: 28, color: p.text)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: T.headline(p.text)),
+                const SizedBox(height: 2),
+                Text(body, style: T.subhead(p.muted)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 18),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.notifications_active_outlined, size: 40, color: p.text),
-          const SizedBox(height: 14),
-          Text('Can we remind you?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.text)),
-          const SizedBox(height: 8),
-          Text(
-            'We\'ll ping you before money is due, when someone hasn\'t paid you back, and — only if you vanish for a few days — with a friendly roast. No spam, no ads, all offline.',
-            style: TextStyle(color: p.muted, height: 1.45),
-          ),
-          const SizedBox(height: 20),
-          PillButton(label: 'Allow notifications', onTap: () => Navigator.pop(context, true)),
-          const SizedBox(height: 10),
-          PillButton(label: 'Maybe later', inverted: true, onTap: () => Navigator.pop(context, false)),
-        ]),
+        padding: const EdgeInsets.fromLTRB(28, 4, 28, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Stay on top of\nyour money', textAlign: TextAlign.center, style: T.title1(p.text)),
+            const SizedBox(height: 26),
+            point(CupertinoIcons.calendar_badge_plus, 'Due dates', 'A nudge the day before and on the day money is due.'),
+            point(CupertinoIcons.exclamationmark_bubble, 'Overdue reminders', 'When someone hasn\'t paid you back, or you owe.'),
+            point(CupertinoIcons.flame, 'A little roast', 'Only if you disappear for a few days. You can turn it off.'),
+            const SizedBox(height: 10),
+            AppleButton(label: 'Allow Notifications', onTap: () => Navigator.pop(context, true)),
+            const SizedBox(height: 6),
+            AppleButton(label: 'Not Now', kind: ButtonKind.plain, onTap: () => Navigator.pop(context, false)),
+          ],
+        ),
       ),
     );
   }

@@ -35,7 +35,11 @@ class _Digit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tp = TextPainter(text: TextSpan(text: '0', style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context))..layout();
+    final tp = TextPainter(
+      text: TextSpan(text: '0', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
     final h = tp.height;
     final w = tp.width;
     return TweenAnimationBuilder<double>(
@@ -51,7 +55,15 @@ class _Digit extends StatelessWidget {
             maxHeight: h * 10,
             child: Transform.translate(
               offset: Offset(0, -v * h),
-              child: Column(children: [for (var d = 0; d < 10; d++) SizedBox(height: h, child: Text('$d', style: style))]),
+              child: Column(
+                children: [
+                  for (var d = 0; d < 10; d++)
+                    SizedBox(
+                      height: h,
+                      child: Text('$d', style: style),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -97,14 +109,14 @@ class _PopCharState extends State<_PopChar> with SingleTickerProviderStateMixin 
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _a,
-        builder: (context, child) => Opacity(
-          opacity: _c.value,
-          child: Transform.translate(
-            offset: Offset(0, 18 * (1 - _a.value)),
-            child: Transform.scale(scale: 0.6 + 0.4 * _a.value, child: child),
-          ),
-        ),
-        child: Text(widget.char, style: widget.style),
-      );
+    animation: _a,
+    builder: (context, child) => Opacity(
+      opacity: _c.value,
+      child: Transform.translate(
+        offset: Offset(0, 18 * (1 - _a.value)),
+        child: Transform.scale(scale: 0.6 + 0.4 * _a.value, child: child),
+      ),
+    ),
+    child: Text(widget.char, style: widget.style),
+  );
 }

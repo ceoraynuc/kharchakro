@@ -14,81 +14,77 @@ class LedgerRepository {
   static Person _person(PersonRow r) => Person(id: r.id, name: r.name, phone: r.phone, createdAt: r.createdAt);
 
   static Entry _entry(EntryRow r) => Entry(
-        id: r.id,
-        kind: EntryKind.values.byName(r.kind),
-        personId: r.personId,
-        amountMinor: r.amountMinor,
-        currency: r.currency,
-        category: r.category,
-        note: r.note,
-        date: r.date,
-        place: r.place,
-        latitude: r.latitude,
-        longitude: r.longitude,
-        method: PaymentMethod.parse(r.method),
-        dueDate: r.dueDate,
-        recurrence: Recurrence.parse(r.recurrence),
-        receiptPath: r.receiptPath,
-        createdAt: r.createdAt,
-      );
+    id: r.id,
+    kind: EntryKind.values.byName(r.kind),
+    personId: r.personId,
+    amountMinor: r.amountMinor,
+    currency: r.currency,
+    category: r.category,
+    note: r.note,
+    date: r.date,
+    place: r.place,
+    latitude: r.latitude,
+    longitude: r.longitude,
+    method: PaymentMethod.parse(r.method),
+    dueDate: r.dueDate,
+    recurrence: Recurrence.parse(r.recurrence),
+    receiptPath: r.receiptPath,
+    createdAt: r.createdAt,
+  );
 
   static EntriesCompanion _entryRow(Entry e) => EntriesCompanion.insert(
-        id: e.id,
-        kind: e.kind.name,
-        personId: Value(e.personId),
-        amountMinor: e.amountMinor,
-        currency: Value(e.currency),
-        category: e.category,
-        note: Value(e.note),
-        date: e.date,
-        place: Value(e.place),
-        latitude: Value(e.latitude),
-        longitude: Value(e.longitude),
-        method: Value(e.method.name),
-        dueDate: Value(e.dueDate),
-        recurrence: Value(e.recurrence.name),
-        receiptPath: Value(e.receiptPath),
-        createdAt: e.createdAt,
-      );
+    id: e.id,
+    kind: e.kind.name,
+    personId: Value(e.personId),
+    amountMinor: e.amountMinor,
+    currency: Value(e.currency),
+    category: e.category,
+    note: Value(e.note),
+    date: e.date,
+    place: Value(e.place),
+    latitude: Value(e.latitude),
+    longitude: Value(e.longitude),
+    method: Value(e.method.name),
+    dueDate: Value(e.dueDate),
+    recurrence: Value(e.recurrence.name),
+    receiptPath: Value(e.receiptPath),
+    createdAt: e.createdAt,
+  );
 
   // ---------- people ----------
-  Stream<List<Person>> watchPeople() =>
-      (db.select(db.people)..orderBy([(t) => OrderingTerm.asc(t.name)])).watch().map((rows) => rows.map(_person).toList());
+  Stream<List<Person>> watchPeople() => (db.select(db.people)..orderBy([(t) => OrderingTerm.asc(t.name)])).watch().map((rows) => rows.map(_person).toList());
 
   Future<List<Person>> people() async => (await db.select(db.people).get()).map(_person).toList();
 
-  Future<void> savePerson(Person p) => db.into(db.people).insertOnConflictUpdate(
-        PeopleCompanion.insert(id: p.id, name: p.name, phone: Value(p.phone), createdAt: p.createdAt),
-      );
+  Future<void> savePerson(Person p) =>
+      db.into(db.people).insertOnConflictUpdate(PeopleCompanion.insert(id: p.id, name: p.name, phone: Value(p.phone), createdAt: p.createdAt));
 
   Future<void> deletePerson(String id) => db.transaction(() async {
-        await (db.delete(db.entries)..where((t) => t.personId.equals(id))).go();
-        await (db.delete(db.people)..where((t) => t.id.equals(id))).go();
-      });
+    await (db.delete(db.entries)..where((t) => t.personId.equals(id))).go();
+    await (db.delete(db.people)..where((t) => t.id.equals(id))).go();
+  });
 
   // ---------- entries ----------
-  Stream<List<Entry>> watchEntries() =>
-      (db.select(db.entries)..orderBy([(t) => OrderingTerm.desc(t.date), (t) => OrderingTerm.desc(t.createdAt)]))
-          .watch()
-          .map((rows) => rows.map(_entry).toList());
+  Stream<List<Entry>> watchEntries() => (db.select(
+    db.entries,
+  )..orderBy([(t) => OrderingTerm.desc(t.date), (t) => OrderingTerm.desc(t.createdAt)])).watch().map((rows) => rows.map(_entry).toList());
 
-  Future<List<Entry>> entries() async =>
-      (await (db.select(db.entries)..orderBy([(t) => OrderingTerm.desc(t.date)])).get()).map(_entry).toList();
+  Future<List<Entry>> entries() async => (await (db.select(db.entries)..orderBy([(t) => OrderingTerm.desc(t.date)])).get()).map(_entry).toList();
 
   Future<void> saveEntry(Entry e) => db.into(db.entries).insertOnConflictUpdate(_entryRow(e));
 
   Future<void> saveEntries(List<Entry> list) => db.batch((b) {
-        for (final e in list) {
-          b.insert(db.entries, _entryRow(e), mode: InsertMode.insertOrReplace);
-        }
-      });
+    for (final e in list) {
+      b.insert(db.entries, _entryRow(e), mode: InsertMode.insertOrReplace);
+    }
+  });
 
   Future<void> deleteEntry(String id) => (db.delete(db.entries)..where((t) => t.id.equals(id))).go();
 
   Future<void> clearAll() => db.transaction(() async {
-        await db.delete(db.entries).go();
-        await db.delete(db.people).go();
-      });
+    await db.delete(db.entries).go();
+    await db.delete(db.people).go();
+  });
 
   // ---------- backup ----------
   static const backupFormat = 'kharchakro-backup';
