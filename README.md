@@ -33,6 +33,7 @@ Screenshots and video were captured from the real app (Flutter web build driven 
   - **inactivity roasts:** every time the app opens it cancels and re-schedules friendly roasts for 2, 4 and 7 days of not opening it, rotating through 22 lines in English and Roman Urdu ("Kharcha karte ho, likhte nahi? 🤨"). They tease the habit, never anyone's money situation. **No roasts** in Settings turns them off;
   - permission is asked with an explainer sheet first; Android 13+ `POST_NOTIFICATIONS` and exact alarms are requested, with inexact scheduling as the fallback; iOS asks for alert / badge / sound;
   - Settings → *Preview scheduled notifications* shows exactly what is scheduled.
+- **Design:** Apple-style UI: Inter on Apple's type scale, iOS system colours in dark and light, large titles that collapse into a frosted bar, a floating glass tab bar, inset-grouped lists, Settings-style icon badges, iOS segmented controls, switches, wheel date pickers, sheets, alerts and push transitions with swipe-back.
 - **Motion:** page and hero transitions, sliding toggle pill and nav pill, collapsing black header, staggered list items, odometer-style rolling numbers, digit pop-in on the keypad, slide-to-confirm that turns into a loader, popping success check, animated empty state.
 - **Sounds:** original tap, keypad, success, reminder and error sounds synthesised by `tool/make_sounds.py` (released as CC0), plus haptics.
 - **Storage:** SQLite through Drift, schema v2 with a real v1→v2 migration. Works fully offline (on the web build it uses the bundled `sqlite3.wasm`).
@@ -51,7 +52,7 @@ test/         unit tests (balances, repayments, notification scheduling, money, 
 tool/         generators for the sounds and the icon / splash art
 ```
 
-State management is Riverpod 3.
+State management is Riverpod 3. UI kit: `lib/ui/widgets/kit.dart` (glass, large-title page, inset groups, buttons, segmented control, tab bar).
 
 ## Run it
 
@@ -106,6 +107,6 @@ With Firebase, "Forgot password" sends a reset email instead of using a recovery
 
 ## Credits and licences
 
-- Font: Plus Jakarta Sans, SIL Open Font License (`assets/fonts/OFL.txt`).
+- Font: Inter, SIL Open Font License (`assets/fonts/OFL-Inter.txt`).
 - Sounds, icon, splash, avatars and illustrations: original, made in code for this app.
 - The visual style follows a monochrome money-app reference; no names, logos or artwork were copied.

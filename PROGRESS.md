@@ -19,3 +19,11 @@ Issues found and fixed:
 - GitHub repo `ceoraynuc/kharchakro` was not attached to this scheduled run, so nothing could be pushed and CI could not run.
 - Local Android build: Maven Central kept answering HTTP 429 (rate limit) through the sandbox proxy, so Gradle could not download the Android Gradle plugin. The APK must come from CI.
 - iOS build not verified (needs macOS; covered by the CI job).
+
+## Run 2 — Tue 15 Dec 2026 (live, Rayyan: "refurbish the whole UI like an Apple developer would")
+
+**Plan:** new design system (Inter + Apple type scale, iOS system colours, glass materials), then rebuild every screen on it; keep the reference's signature pieces (black keypad screen, slide to confirm, success check).
+**Built:** `ui/widgets/kit.dart` (LargeTitlePage with collapsing frosted bar, GlassTabBar, InsetGroup/GroupRow, IconBadge, AppleSegmented, AppleButton, AppleSwitch, iOS alerts/sheets); Home (Apple Cash–style card with light sheen, summary tiles), Ledger, Stats, Profile (Settings app layout), People, Contacts-style person card, search, notification preview, iOS form details sheet with wheel pickers, Apple-account style sign-in, passcode keypad for PIN/lock, Cupertino push/modal transitions, bouncy scrolling.
+**Tested:** `flutter analyze` clean, 43/43 tests. Found and fixed: big amount could overflow narrow screens (now scales to fit); tappable rows read their title twice to screen readers; notification rows truncated; bar title faded in too early.
+**Captured:** 19 new screenshots + 42 s recording from the web build (Playwright).
+**Not pushed:** GitHub push to ceoraynuc/kharchakro was blocked in this session.
