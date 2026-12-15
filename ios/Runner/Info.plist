@@ -2,14 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Unlock Kharcha Kro with Face ID.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>Take a photo of a receipt to attach it to an entry.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Attach a receipt photo from your library.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Save where you spent or lent money (only when you tap the location button).</string>
+		<key>NSFaceIDUsageDescription</key>
+		<string>Unlock Kharcha Kro with Face ID.</string>
+		<key>NSCameraUsageDescription</key>
+		<string>Take a photo of a receipt to attach it to an entry.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Attach a receipt photo from your library.</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>Save where you spent or lent money (only when you tap the location button).</string>
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>

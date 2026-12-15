@@ -1,5 +1,7 @@
 # Kharcha Kro
 
+<img src="media/logo.png" width="96" alt="Kharcha Kro icon: a hand-scribbled coin with give and take arrows">
+
 A personal money and *udhaar* (debt) tracker for Android and iOS, built with Flutter.
 Log spending in two taps, keep track of who owes you and who you owe, settle up with a slide, and get reminded before money is due. Everything works offline and stays on your phone.
 
@@ -108,5 +110,5 @@ With Firebase, "Forgot password" sends a reset email instead of using a recovery
 ## Credits and licences
 
 - Font: Inter, SIL Open Font License (`assets/fonts/OFL-Inter.txt`).
-- Sounds, icon, splash, avatars and illustrations: original, made in code for this app.
+- Sounds, icon, splash, avatars and illustrations: original, made in code for this app. The icon is a hand-scribbled coin with two arrows (money out, money back), drawn by `tool/make_brand.py`; no letters.
 - The visual style follows a monochrome money-app reference; no names, logos or artwork were copied.
