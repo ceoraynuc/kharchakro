@@ -137,7 +137,7 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
             child: ValueListenableBuilder<double>(
               valueListenable: _offset,
               builder: (context, o, _) {
-                final t = widget.largeTitle ? ((o - 18) / 30).clamp(0.0, 1.0) : ((o - 120) / 40).clamp(0.0, 1.0);
+                final t = widget.largeTitle ? ((o - 34) / 22).clamp(0.0, 1.0) : ((o - 120) / 40).clamp(0.0, 1.0);
                 final bar = SizedBox(
                   height: top + barH,
                   child: Padding(
@@ -418,8 +418,10 @@ class GroupRow extends StatefulWidget {
     this.destructive = false,
     this.minHeight = 52,
     this.titleStyle,
+    this.titleLines = 1,
   });
 
+  final int titleLines;
   final Widget? leading;
   final String title;
   final String? subtitle;
@@ -444,7 +446,9 @@ class _GroupRowState extends State<GroupRow> {
     final showChevron = widget.chevron ?? (widget.onTap != null && widget.trailing == null);
     return Semantics(
       button: widget.onTap != null,
-      label: widget.title,
+      // Tappable rows read as one label; rows with a switch keep their children.
+      label: widget.onTap != null ? [widget.title, widget.subtitle, widget.value].whereType<String>().join(', ') : null,
+      excludeSemantics: widget.onTap != null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
@@ -469,7 +473,12 @@ class _GroupRowState extends State<GroupRow> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: widget.titleStyle ?? T.body(widget.destructive ? p.red : p.text)),
+                    Text(
+                      widget.title,
+                      maxLines: widget.titleLines,
+                      overflow: TextOverflow.ellipsis,
+                      style: widget.titleStyle ?? T.body(widget.destructive ? p.red : p.text),
+                    ),
                     if (widget.subtitle != null) ...[
                       const SizedBox(height: 1),
                       Text(widget.subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.footnote(p.muted)),

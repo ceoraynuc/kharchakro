@@ -97,6 +97,7 @@ class NotificationsPreviewScreen extends ConsumerWidget {
                           leading: Icon(_icon(n.kind), color: n.kind == NotificationKind.overdue ? p.red : p.text, size: 22),
                           title: n.body,
                           titleStyle: T.subhead(p.text).copyWith(fontWeight: FontWeight.w500),
+                          titleLines: 3,
                           subtitle: '${_kindLabel(n.kind)} · ${DateFormat('EEE d MMM, h:mm a').format(n.when)}',
                         ),
                     ],
