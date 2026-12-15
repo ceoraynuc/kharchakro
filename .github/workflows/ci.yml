@@ -26,8 +26,12 @@ jobs:
       - run: flutter pub get
       - name: Check generated database code is up to date
         run: |
+          # Compare after formatting both copies, so a newer Dart formatter
+          # (different line wrapping) doesn't count as out-of-date code.
+          cp lib/data/db/database.g.dart "$RUNNER_TEMP/committed.g.dart"
           dart run build_runner build --delete-conflicting-outputs
-          git diff --exit-code lib/data/db/database.g.dart
+          dart format "$RUNNER_TEMP/committed.g.dart" lib/data/db/database.g.dart >/dev/null
+          diff -u "$RUNNER_TEMP/committed.g.dart" lib/data/db/database.g.dart
       - run: flutter analyze
       - run: flutter test
 
